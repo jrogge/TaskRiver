@@ -1,0 +1,16 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "The main window may read and write the data file in the app data folder, and nothing else.",
+  "windows": ["main"],
+  "permissions": [
+    "core:default",
+    "fs:allow-app-read-recursive",
+    "fs:allow-app-write-recursive",
+    "fs:allow-read-text-file",
+    "fs:allow-write-text-file",
+    "fs:allow-exists",
+    "fs:allow-rename",
+    "fs:allow-mkdir"
+  ]
+}
