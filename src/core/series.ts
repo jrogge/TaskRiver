@@ -48,7 +48,7 @@ function makeInstance(series: Series, ctx: Ctx, dueAt: number): Task {
   };
 }
 
-function findSeries(data: AppData, seriesId: string): Series {
+export function findSeries(data: AppData, seriesId: string): Series {
   const s = data.series.find((x) => x.id === seriesId);
   if (!s) throw new CoreError(`No series with id ${seriesId}`);
   return s;

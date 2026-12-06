@@ -6,7 +6,7 @@ import type { River } from '../render/geometry';
 import { SCREEN_HEIGHT, SCREEN_WIDTH } from '../render/geometry';
 import { layoutTasks } from '../render/draw';
 import type { PlacedTask } from '../render/draw';
-import { completeAction, deleteAction } from './actions';
+import { completeAction, deleteAction, skipAction, stopRepeatingAction } from './actions';
 import { Card } from './card';
 import { el } from './dom';
 import { FilterPanel } from './filterPanel';
@@ -38,6 +38,9 @@ export function mountUi(canvas: HTMLCanvasElement, store: Store, river: River): 
     onDone: (id) => attempt(() => completeAction(store, undoNote, id)),
     onEdit: (id) => attempt(() => form.openEdit(id)),
     onDelete: (id) => attempt(() => deleteAction(store, id)),
+    onSkip: (id) => attempt(() => skipAction(store, id)),
+    onEditSeries: (seriesId) => attempt(() => form.openEditSeries(seriesId)),
+    onStopRepeating: (seriesId) => attempt(() => stopRepeatingAction(store, seriesId)),
   });
 
   const openNewTask = () => {

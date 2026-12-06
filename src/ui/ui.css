@@ -9,7 +9,7 @@
 .tooltip, .card { position: fixed; background: #fff; border-radius: 6px; padding: 8px 10px; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35); max-width: 240px; }
 .tooltip { pointer-events: none; }
 .card-detail { color: #5b6b7b; font-size: 12px; margin-top: 2px; }
-.card-actions { display: flex; gap: 6px; margin-top: 8px; }
+.card-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 
 button { font: inherit; padding: 4px 10px; border: 1px solid #9fb3c8; border-radius: 4px; background: #f4f8fb; cursor: pointer; }
 button.primary { background: #2f6f9f; border-color: #2f6f9f; color: #fff; }
@@ -23,6 +23,7 @@ button:disabled { opacity: 0.5; }
 .modal input, .modal select { font: inherit; padding: 5px 6px; border: 1px solid #9fb3c8; border-radius: 4px; }
 .modal fieldset { border: 1px solid #d5e0ea; border-radius: 4px; display: flex; flex-direction: column; gap: 4px; }
 .modal .check { flex-direction: row; align-items: center; gap: 6px; }
+.form-section { display: flex; flex-direction: column; gap: 8px; }
 .modal-actions { display: flex; justify-content: flex-end; gap: 8px; }
 .modal .error { color: #b3261e; margin: 0; min-height: 0; }
 .modal .note { color: #5b6b7b; margin: 0; font-size: 12px; }

@@ -1,11 +1,12 @@
 // The shell: opens the data, keeps the clock ticking, and draws the river every frame.
-import { Store } from './core';
+import { Store, setSettings } from './core';
 import { drawFrame } from './render/draw';
 import { SCREEN_HEIGHT, SCREEN_WIDTH, buildRiver } from './render/geometry';
 import { seedDemoTasks } from './shell/demo';
 import { mountUi } from './ui/mount';
 import './ui/ui.css';
-import { createStorage } from './shell/storage';
+import { createDesktop } from './shell/desktop';
+import { BrowserStorage, createStorage } from './shell/storage';
 
 const TICK_MS = 60_000;
 
@@ -38,16 +39,40 @@ async function start(): Promise<void> {
     alert(`Your task file could not be read, so it was saved as "${kept}". Starting with an empty river.\n\n${String(err)}`);
   }
 
-  if (import.meta.env.DEV && store.data.tasks.length === 0) {
+  // Demo tasks only for the browser dev server, never in the desktop app's real data file.
+  if (import.meta.env.DEV && storage instanceof BrowserStorage && store.data.tasks.length === 0) {
     store.update((data, c) => seedDemoTasks(data, c));
   }
 
   const river = buildRiver();
   mountUi(canvas, store, river);
 
-  // Notifications come in milestone 5; until then the messages are only logged.
+  // The tray menu holds the only settings; the data file is their source of truth.
+  const desktop = createDesktop();
+  desktop.onTrayToggle((setting) =>
+    store.update((data) =>
+      setSettings(
+        data,
+        setting === 'notifications'
+          ? { notifications: !data.settings.notifications }
+          : { launchAtLogin: !data.settings.launchAtLogin },
+      ),
+    ),
+  );
+  let shownSettings: typeof store.data.settings | null = null;
+  const syncSettings = () => {
+    if (store.data.settings === shownSettings) return;
+    shownSettings = store.data.settings;
+    desktop.applySettings(shownSettings).catch((err) => console.error('Could not apply settings', err));
+  };
+  syncSettings();
+  store.subscribe(syncSettings);
+
+  // At launch this also sends the catch-up message for anything that came due while closed.
   const runTick = () => {
-    for (const message of store.tick()) console.info('[notification]', message.title, message.body);
+    for (const message of store.tick()) {
+      desktop.notify(message).catch((err) => console.error('Could not send a notification', err));
+    }
   };
   runTick();
   setInterval(runTick, TICK_MS);

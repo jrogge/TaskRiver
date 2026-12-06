@@ -9,4 +9,5 @@ export * from './filter';
 export * from './format';
 export * from './notifications';
 export * from './persistence';
+export * from './settings';
 export * from './store';

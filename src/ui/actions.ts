@@ -1,5 +1,17 @@
 // The changes the user makes by hand, each sent through the store as a core function.
-import { completeTask, createTask, deleteTask, editTask, findTask, reopenTask, resolveGroup } from '../core';
+import {
+  completeTask,
+  createDailyTask,
+  createTask,
+  deleteTask,
+  editSeries,
+  editTask,
+  findTask,
+  reopenTask,
+  resolveGroup,
+  skipInstance,
+  stopSeries,
+} from '../core';
 import type { Store } from '../core';
 import type { UndoNote } from './undo';
 
@@ -38,4 +50,48 @@ export function editAction(store: Store, taskId: string, values: TaskFormValues)
       ...(isDaily ? {} : { flowDays: values.flowDays }),
     });
   });
+}
+
+export interface DailyFormValues {
+  title: string;
+  groupName: string;
+  /** Local time of day, "HH:MM". */
+  dueTime: string;
+  trackMissed: boolean;
+}
+
+/** "Repeat daily" in the form: makes the series and today's instance at once. */
+export function createDailyAction(store: Store, values: DailyFormValues): void {
+  store.update((data, ctx) => {
+    const group = resolveGroup(data, ctx, values.groupName);
+    return createDailyTask(group.data, ctx, {
+      title: values.title,
+      groupId: group.groupId,
+      dueTime: values.dueTime,
+      trackMissed: values.trackMissed,
+    }).data;
+  });
+}
+
+/** "Edit series": applies to today's instance and all later ones. */
+export function editSeriesAction(store: Store, seriesId: string, values: DailyFormValues): void {
+  store.update((data, ctx) => {
+    const group = resolveGroup(data, ctx, values.groupName);
+    return editSeries(group.data, ctx, seriesId, {
+      title: values.title,
+      groupId: group.groupId,
+      dueTime: values.dueTime,
+      trackMissed: values.trackMissed,
+    });
+  });
+}
+
+/** "Skip today": closes the instance without counting it as missed. */
+export function skipAction(store: Store, taskId: string): void {
+  store.update((data, ctx) => skipInstance(data, ctx, taskId));
+}
+
+/** "Stop repeating": no more instances, and today's leaves the river. */
+export function stopRepeatingAction(store: Store, seriesId: string): void {
+  store.update((data, ctx) => stopSeries(data, ctx, seriesId));
 }
