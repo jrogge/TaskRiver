@@ -54,3 +54,19 @@ export function deleteGroup(data: AppData, groupId: string): AppData {
     filter: { ...data.filter, groupIds: data.filter.groupIds.filter((id) => id !== groupId) },
   };
 }
+
+/**
+ * Turns a group name typed into a form into a group id. A blank name means no group; an unknown name
+ * creates the group. Returns the (possibly updated) data along with the id.
+ */
+export function resolveGroup(data: AppData, ctx: Ctx, name: string | null): { data: AppData; groupId: string | null } {
+  if (name === null || name.trim() === '') return { data, groupId: null };
+  const result = ensureGroup(data, ctx, name);
+  return { data: result.data, groupId: result.group.id };
+}
+
+/** The name of a group by id, or null when there is no group. */
+export function groupName(data: AppData, groupId: string | null): string | null {
+  if (groupId === null) return null;
+  return data.groups.find((g) => g.id === groupId)?.name ?? null;
+}

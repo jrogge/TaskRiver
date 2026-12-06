@@ -1,8 +1,8 @@
-// Draws one frame of the placeholder river. Reads the core's data; never changes it.
-import type { AppData } from '../core';
+// Draws one frame of the river. Reads the core's data; never changes it.
+import type { AppData, Task } from '../core';
 import { visibleTasks } from '../core';
 import { poolPosition, riverPointAt, RIVER_WIDTH, SCREEN_HEIGHT, SCREEN_WIDTH, splitTasks, taskPosition } from './geometry';
-import type { River } from './geometry';
+import type { Point, River } from './geometry';
 
 const BACKGROUND = '#16202c';
 const RIVER_COLOR = '#2f6f9f';
@@ -23,6 +23,28 @@ export const FLAG_PALETTE = [
 
 const SQUARE = 4;
 
+export interface PlacedTask {
+  task: Task;
+  /** Screen position in the 320×180 canvas. */
+  at: Point;
+  color: string;
+}
+
+/** Where every visible task is drawn right now. Shared by the drawing and by mouse hit tests. */
+export function layoutTasks(data: AppData, now: number, river: River): PlacedTask[] {
+  const groupColor = new Map(data.groups.map((g) => [g.id, FLAG_PALETTE[g.color % FLAG_PALETTE.length]]));
+  const { inRiver, inPool } = splitTasks(visibleTasks(data, now), now);
+  const placed: PlacedTask[] = inRiver.map((task) => ({
+    task,
+    at: taskPosition(task, now, river),
+    color: colorFor(task.groupId, groupColor),
+  }));
+  inPool.forEach((task, i) => {
+    placed.push({ task, at: poolPosition(i), color: colorFor(task.groupId, groupColor) });
+  });
+  return placed;
+}
+
 export function drawFrame(ctx: CanvasRenderingContext2D, data: AppData, now: number, river: River): void {
   ctx.fillStyle = BACKGROUND;
   ctx.fillRect(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT);
@@ -30,17 +52,9 @@ export function drawFrame(ctx: CanvasRenderingContext2D, data: AppData, now: num
   drawRiver(ctx, river);
   drawWaterfall(ctx, river);
 
-  const groupColor = new Map(data.groups.map((g) => [g.id, FLAG_PALETTE[g.color % FLAG_PALETTE.length]]));
-  const { inRiver, inPool } = splitTasks(visibleTasks(data, now), now);
-
-  for (const task of inRiver) {
-    const p = taskPosition(task, now, river);
-    drawSquare(ctx, p.x, p.y, colorFor(task.groupId, groupColor));
+  for (const p of layoutTasks(data, now, river)) {
+    drawSquare(ctx, p.at.x, p.at.y, p.color);
   }
-  inPool.forEach((task, i) => {
-    const p = poolPosition(i);
-    drawSquare(ctx, p.x, p.y, colorFor(task.groupId, groupColor));
-  });
 }
 
 function colorFor(groupId: string | null, groupColor: Map<string, string | undefined>): string {
@@ -61,7 +75,6 @@ function drawRiver(ctx: CanvasRenderingContext2D, river: River): void {
 /** A short white bar across the river at its end, standing in for the waterfall. */
 function drawWaterfall(ctx: CanvasRenderingContext2D, river: River): void {
   const end = riverPointAt(river, 1);
-  ctx.fillStyle = WATERFALL_COLOR;
   ctx.beginPath();
   ctx.moveTo(end.x + end.nx * RIVER_WIDTH * 0.6, end.y + end.ny * RIVER_WIDTH * 0.6);
   ctx.lineTo(end.x - end.nx * RIVER_WIDTH * 0.6, end.y - end.ny * RIVER_WIDTH * 0.6);

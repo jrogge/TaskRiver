@@ -3,6 +3,8 @@ import { Store } from './core';
 import { drawFrame } from './render/draw';
 import { SCREEN_HEIGHT, SCREEN_WIDTH, buildRiver } from './render/geometry';
 import { seedDemoTasks } from './shell/demo';
+import { mountUi } from './ui/mount';
+import './ui/ui.css';
 import { createStorage } from './shell/storage';
 
 const TICK_MS = 60_000;
@@ -41,6 +43,7 @@ async function start(): Promise<void> {
   }
 
   const river = buildRiver();
+  mountUi(canvas, store, river);
 
   // Notifications come in milestone 5; until then the messages are only logged.
   const runTick = () => {

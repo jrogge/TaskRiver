@@ -1,0 +1,38 @@
+/* The hidden attribute must always hide, even on elements that set their own display. */
+[hidden] { display: none !important; }
+
+/* Panels over the canvas. Only the panels take the mouse; empty space passes it through to the river. */
+.ui-layer { position: fixed; inset: 0; pointer-events: none; font-family: system-ui, sans-serif; font-size: 14px; color: #1d2b3a; }
+.ui-layer button, .ui-layer input, .ui-layer select, .ui-layer label, .ui-layer .card,
+.ui-layer .modal-backdrop, .ui-layer .undo-note, .ui-layer .corner { pointer-events: auto; }
+
+.tooltip, .card { position: fixed; background: #fff; border-radius: 6px; padding: 8px 10px; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35); max-width: 240px; }
+.tooltip { pointer-events: none; }
+.card-detail { color: #5b6b7b; font-size: 12px; margin-top: 2px; }
+.card-actions { display: flex; gap: 6px; margin-top: 8px; }
+
+button { font: inherit; padding: 4px 10px; border: 1px solid #9fb3c8; border-radius: 4px; background: #f4f8fb; cursor: pointer; }
+button.primary { background: #2f6f9f; border-color: #2f6f9f; color: #fff; }
+button.danger { color: #b3261e; }
+button:disabled { opacity: 0.5; }
+
+.modal-backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.35); display: flex; align-items: center; justify-content: center; }
+.modal { background: #fff; border-radius: 8px; padding: 16px 18px; width: 300px; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 4px 18px rgba(0, 0, 0, 0.4); }
+.modal h2 { font-size: 16px; margin: 0; }
+.modal label { display: flex; flex-direction: column; gap: 3px; font-size: 13px; }
+.modal input, .modal select { font: inherit; padding: 5px 6px; border: 1px solid #9fb3c8; border-radius: 4px; }
+.modal fieldset { border: 1px solid #d5e0ea; border-radius: 4px; display: flex; flex-direction: column; gap: 4px; }
+.modal .check { flex-direction: row; align-items: center; gap: 6px; }
+.modal-actions { display: flex; justify-content: flex-end; gap: 8px; }
+.modal .error { color: #b3261e; margin: 0; min-height: 0; }
+.modal .note { color: #5b6b7b; margin: 0; font-size: 12px; }
+
+/* The undo note after completing a task, bottom-left for 5 seconds. */
+.undo-note { position: fixed; left: 10px; bottom: 10px; background: #fff; border-radius: 6px; padding: 6px 8px; display: flex; gap: 10px; align-items: center; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35); }
+
+/* Corner buttons: new task (and, from milestone 4, filter). */
+.corner { position: fixed; right: 10px; top: 10px; display: flex; gap: 6px; }
+.corner-button { position: relative; width: 32px; height: 32px; padding: 0; font-size: 18px; line-height: 1; }
+
+.quick-picks { display: flex; gap: 4px; margin-top: -4px; }
+.quick-picks button { padding: 2px 8px; font-size: 12px; }
