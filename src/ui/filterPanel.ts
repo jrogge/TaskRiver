@@ -1,18 +1,20 @@
-// The filter panel (F key): choose which groups, due dates and progress to show.
-import { clearFilter, setFilter } from '../core';
-import type { Filter, Store } from '../core';
+// The filter panel (funnel button or F key): a checkbox per group plus "Ungrouped", a "due within
+// __ days" box, an "at least __% down river" slider, and Clear. Changes apply live. Groups are also
+// renamed and deleted here, since there is no separate group screen.
+import { CoreError, clearFilter, deleteGroup, renameGroup, setFilter } from '../core';
+import type { Filter, Group, Store } from '../core';
 import { el } from './dom';
 
 export class FilterPanel {
-  private readonly node = el('div', { className: 'modal-backdrop' });
-  private readonly body = el('form', { className: 'modal' });
+  private readonly node = el('form', { className: 'panel filter-panel' });
+  /** The group being renamed, if any. */
+  private renaming: string | null = null;
+  /** The group whose Delete was pressed once and now asks to be confirmed. */
+  private confirmingDelete: string | null = null;
 
   constructor(parent: HTMLElement, private readonly store: Store) {
-    this.node.append(this.body);
     this.node.hidden = true;
-    this.node.addEventListener('pointerdown', (e) => {
-      if (e.target === this.node) this.close();
-    });
+    this.node.addEventListener('submit', (e) => e.preventDefault());
     parent.append(this.node);
   }
 
@@ -25,73 +27,68 @@ export class FilterPanel {
     else this.open();
   }
 
-  close(): void {
-    this.node.hidden = true;
-  }
-
   open(): void {
+    this.renaming = null;
+    this.confirmingDelete = null;
     this.render();
     this.node.hidden = false;
   }
 
-  /** Redraws the panel from the current filter, e.g. after a group changed. */
+  close(): void {
+    this.node.hidden = true;
+  }
+
+  contains(target: EventTarget | null): boolean {
+    return target instanceof Node && this.node.contains(target);
+  }
+
+  private apply(change: Partial<Filter>): void {
+    this.store.update((d) => setFilter(d, { ...d.filter, ...change }));
+  }
+
   private render(): void {
     const data = this.store.data;
     const filter = data.filter;
-    const apply = (next: Partial<Filter>) => {
-      this.store.update((d) => setFilter(d, { ...d.filter, ...next }));
-      this.render();
-    };
-
-    const groupBoxes = data.groups.map((g) => {
-      const box = el('input', { type: 'checkbox', checked: filter.groupIds.includes(g.id) });
-      box.addEventListener('change', () => {
-        const ids = box.checked
-          ? [...filter.groupIds, g.id]
-          : filter.groupIds.filter((id) => id !== g.id);
-        apply({ groupIds: ids });
-      });
-      return el('label', { className: 'check' }, [box, g.name]);
-    });
 
     const ungrouped = el('input', { type: 'checkbox', checked: filter.includeUngrouped });
-    ungrouped.addEventListener('change', () => apply({ includeUngrouped: ungrouped.checked }));
+    ungrouped.addEventListener('change', () => this.apply({ includeUngrouped: ungrouped.checked }));
 
-    const dueWithin = select(
-      [
-        ['', 'Any time'],
-        ['1', 'Within 1 day'],
-        ['3', 'Within 3 days'],
-        ['7', 'Within 7 days'],
-      ],
-      filter.dueWithinDays === null ? '' : String(filter.dueWithinDays),
-      (v) => apply({ dueWithinDays: v === '' ? null : Number(v) }),
-    );
+    const dueWithin = el('input', {
+      type: 'number',
+      min: '0',
+      step: 'any',
+      placeholder: 'any',
+      className: 'days-box',
+      value: filter.dueWithinDays === null ? '' : String(filter.dueWithinDays),
+    });
+    dueWithin.addEventListener('input', () => {
+      const v = dueWithin.value.trim();
+      if (v === '') this.apply({ dueWithinDays: null });
+      else if (Number.isFinite(Number(v)) && Number(v) >= 0) this.apply({ dueWithinDays: Number(v) });
+    });
 
-    const progress = select(
-      [
-        ['', 'Any'],
-        ['0.25', 'At least 25% down the river'],
-        ['0.5', 'At least 50% down the river'],
-        ['0.75', 'At least 75% down the river'],
-      ],
-      filter.minProgress === null ? '' : String(filter.minProgress),
-      (v) => apply({ minProgress: v === '' ? null : Number(v) }),
-    );
+    const percent = filter.minProgress === null ? 0 : Math.round(filter.minProgress * 100);
+    const slider = el('input', { type: 'range', min: '0', max: '100', step: '5', value: String(percent) });
+    const sliderLabel = el('span', { className: 'slider-value', textContent: percentLabel(percent) });
+    slider.addEventListener('input', () => {
+      const p = Number(slider.value);
+      sliderLabel.textContent = percentLabel(p);
+      this.apply({ minProgress: p === 0 ? null : p / 100 });
+    });
 
-    this.body.replaceChildren(
+    this.node.replaceChildren(
       el('h2', { textContent: 'Filter' }),
       el('fieldset', {}, [
-        el('legend', { textContent: 'Groups (tasks in any ticked group)' }),
-        ...groupBoxes,
-        el('label', { className: 'check' }, [ungrouped, 'No group']),
+        el('legend', { textContent: 'Groups' }),
+        ...data.groups.map((g) => this.groupRow(g, filter)),
+        el('label', { className: 'check' }, [ungrouped, 'Ungrouped']),
       ]),
-      el('label', {}, ['Due', dueWithin]),
-      el('label', {}, ['Progress', progress]),
+      el('label', { className: 'inline' }, ['Due within', dueWithin, 'days']),
+      el('label', {}, [el('span', {}, ['At least ', sliderLabel, ' down river']), slider]),
       el('div', { className: 'modal-actions' }, [
         el('button', {
           type: 'button',
-          textContent: 'Show everything',
+          textContent: 'Clear',
           onclick: () => {
             this.store.update((d) => clearFilter(d));
             this.render();
@@ -101,14 +98,85 @@ export class FilterPanel {
       ]),
     );
   }
+
+  private groupRow(group: Group, filter: Filter): HTMLElement {
+    if (this.renaming === group.id) return this.renameRow(group);
+
+    const box = el('input', { type: 'checkbox', checked: filter.groupIds.includes(group.id) });
+    box.addEventListener('change', () => {
+      const current = this.store.data.filter.groupIds;
+      this.apply({ groupIds: box.checked ? [...current, group.id] : current.filter((id) => id !== group.id) });
+    });
+
+    const confirming = this.confirmingDelete === group.id;
+    return el('div', { className: 'group-row' }, [
+      el('label', { className: 'check' }, [box, group.name]),
+      el('button', {
+        type: 'button',
+        className: 'small',
+        textContent: 'Rename',
+        onclick: () => {
+          this.renaming = group.id;
+          this.confirmingDelete = null;
+          this.render();
+        },
+      }),
+      el('button', {
+        type: 'button',
+        className: confirming ? 'small danger strong' : 'small danger',
+        textContent: confirming ? 'Sure?' : 'Delete',
+        title: 'Its tasks stay in the river, ungrouped',
+        onclick: () => {
+          if (!confirming) {
+            this.confirmingDelete = group.id;
+          } else {
+            this.store.update((d) => deleteGroup(d, group.id));
+            this.confirmingDelete = null;
+          }
+          this.render();
+        },
+      }),
+    ]);
+  }
+
+  private renameRow(group: Group): HTMLElement {
+    const input = el('input', { type: 'text', value: group.name, maxLength: 40 });
+    const error = el('div', { className: 'error' });
+    const save = () => {
+      try {
+        this.store.update((d) => renameGroup(d, group.id, input.value));
+        this.renaming = null;
+        this.render();
+      } catch (err) {
+        error.textContent = err instanceof CoreError ? err.message : String(err);
+      }
+    };
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        save();
+      }
+    });
+    queueMicrotask(() => input.select());
+    return el('div', { className: 'group-rename' }, [
+      el('div', { className: 'group-row' }, [
+        input,
+        el('button', { type: 'button', className: 'small', textContent: 'Save', onclick: save }),
+        el('button', {
+          type: 'button',
+          className: 'small',
+          textContent: 'Cancel',
+          onclick: () => {
+            this.renaming = null;
+            this.render();
+          },
+        }),
+      ]),
+      error,
+    ]);
+  }
 }
 
-function select(options: Array<[string, string]>, value: string, onChange: (v: string) => void): HTMLSelectElement {
-  const node = el(
-    'select',
-    {},
-    options.map(([v, label]) => el('option', { value: v, textContent: label, selected: v === value })),
-  );
-  node.addEventListener('change', () => onChange(node.value));
-  return node;
+function percentLabel(p: number): string {
+  return p === 0 ? 'any %' : `${p}%`;
 }

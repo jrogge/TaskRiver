@@ -7,9 +7,11 @@ import {
   createTask,
   completeTask,
   deleteGroup,
+  deserialize,
   ensureGroup,
   isFilterActive,
   renameGroup,
+  serialize,
   setFilter,
   visibleTasks,
 } from '../src/core';
@@ -120,5 +122,21 @@ describe('filters', () => {
     const { data, ids } = fixture();
     const d = setFilter(data, f({ groupIds: [ids.paper!, ids.paper!, 'ghost'], minProgress: 3, dueWithinDays: -1 }));
     expect(d.filter).toEqual({ groupIds: [ids.paper], includeUngrouped: false, dueWithinDays: 0, minProgress: 1 });
+  });
+});
+
+describe('remembered filter', () => {
+  it('keeps an active filter through saving and loading, as between launches', () => {
+    const ctx = clock();
+    const g = ensureGroup(createEmptyData(), ctx(T0), 'Paper');
+    const filtered = setFilter(g.data, {
+      groupIds: [g.group.id],
+      includeUngrouped: true,
+      dueWithinDays: 7,
+      minProgress: 0.5,
+    });
+    const reloaded = deserialize(serialize(filtered));
+    expect(reloaded.filter).toEqual(filtered.filter);
+    expect(isFilterActive(reloaded.filter)).toBe(true);
   });
 });

@@ -36,3 +36,22 @@ button:disabled { opacity: 0.5; }
 
 .quick-picks { display: flex; gap: 4px; margin-top: -4px; }
 .quick-picks button { padding: 2px 8px; font-size: 12px; }
+
+/* The funnel shows a dot while a filter is active. */
+.active-dot { position: absolute; right: 3px; top: 3px; width: 7px; height: 7px; border-radius: 50%; background: #e4572e; }
+
+/* The filter panel sits under the corner buttons and leaves the river visible, since changes apply live. */
+.panel { position: fixed; right: 10px; top: 50px; background: #fff; border-radius: 8px; padding: 12px 14px; width: 260px;
+  display: flex; flex-direction: column; gap: 10px; box-shadow: 0 4px 18px rgba(0, 0, 0, 0.4); pointer-events: auto; }
+.panel h2 { font-size: 16px; margin: 0; }
+.panel label { display: flex; flex-direction: column; gap: 3px; font-size: 13px; }
+.panel label.inline { flex-direction: row; align-items: center; gap: 6px; }
+.panel label.check { flex-direction: row; align-items: center; gap: 6px; flex: 1; }
+.panel input[type=text], .panel input[type=number] { font: inherit; padding: 4px 6px; border: 1px solid #9fb3c8; border-radius: 4px; }
+.panel .days-box { width: 64px; }
+.panel fieldset { border: 1px solid #d5e0ea; border-radius: 4px; display: flex; flex-direction: column; gap: 4px; }
+.panel .error { color: #b3261e; font-size: 12px; }
+.group-row { display: flex; align-items: center; gap: 4px; }
+.group-row input[type=text] { flex: 1; min-width: 0; }
+button.small { padding: 1px 6px; font-size: 12px; }
+button.strong { font-weight: bold; }

@@ -1,6 +1,7 @@
 // Connects the canvas, keyboard and panels to the store. Mouse positions are mapped onto the
 // 320×180 screen, then matched against where the tasks are drawn right now.
 import type { Store } from '../core';
+import { isFilterActive } from '../core';
 import type { River } from '../render/geometry';
 import { SCREEN_HEIGHT, SCREEN_WIDTH } from '../render/geometry';
 import { layoutTasks } from '../render/draw';
@@ -12,6 +13,9 @@ import { FilterPanel } from './filterPanel';
 import { TaskForm } from './taskForm';
 import { Tooltip } from './tooltip';
 import { UndoNote } from './undo';
+
+const FUNNEL_SVG =
+  '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M2 3h12l-5 6v4l-2 1V9z" fill="currentColor"/></svg>';
 
 /** How close, in screen pixels, the pointer must be to a task to count as on it. */
 const HIT_RADIUS = 6;
@@ -42,9 +46,25 @@ export function mountUi(canvas: HTMLCanvasElement, store: Store, river: River): 
     attempt(() => form.openNew());
   };
 
+  const funnel = el('button', {
+    className: 'corner-button',
+    title: 'Filter (F)',
+    onclick: () => {
+      card.close();
+      filter.toggle();
+    },
+  });
+  funnel.innerHTML = FUNNEL_SVG;
+  const activeDot = el('span', { className: 'active-dot' });
+  funnel.append(activeDot);
+  const showFilterState = () => (activeDot.hidden = !isFilterActive(store.data.filter));
+  showFilterState();
+  store.subscribe(showFilterState);
+
   layer.append(
     el('div', { className: 'corner' }, [
       el('button', { className: 'corner-button', textContent: '+', title: 'New task (N)', onclick: openNewTask }),
+      funnel,
     ]),
   );
 
@@ -92,7 +112,7 @@ export function mountUi(canvas: HTMLCanvasElement, store: Store, river: River): 
   canvas.addEventListener('pointermove', (e) => {
     const hit = pick(e.clientX, e.clientY);
     canvas.style.cursor = hit ? 'pointer' : 'default';
-    if (!hit || card.isOpen || form.isOpen || filter.isOpen) tooltip.hide();
+    if (!hit || card.isOpen || form.isOpen) tooltip.hide();
     else tooltip.show(hit.placed.task.title, e.clientX, e.clientY);
   });
   canvas.addEventListener('pointerleave', () => tooltip.hide());
