@@ -1,7 +1,8 @@
 // The shell: opens the data, keeps the clock ticking, and draws the river every frame.
 import { Store, setSettings } from './core';
 import { createSceneArt, drawFrame } from './render/draw';
-import { SCREEN_HEIGHT, SCREEN_WIDTH, buildRiver } from './render/geometry';
+import riverSvg from '../assets/river.svg?raw';
+import { SCREEN_HEIGHT, SCREEN_WIDTH, buildLayout } from './render/geometry';
 import { seedDemoTasks } from './shell/demo';
 import { mountUi } from './ui/mount';
 import './ui/ui.css';
@@ -44,9 +45,10 @@ async function start(): Promise<void> {
     store.update((data, c) => seedDemoTasks(data, c));
   }
 
-  const river = buildRiver();
-  const art = createSceneArt(river);
-  mountUi(canvas, store, river);
+  // The river's course and the pool come from assets/river.svg, built into the app.
+  const layout = buildLayout(riverSvg);
+  const art = createSceneArt(layout);
+  mountUi(canvas, store, layout);
 
   // The tray menu holds the only settings; the data file is their source of truth.
   const desktop = createDesktop();
@@ -79,7 +81,7 @@ async function start(): Promise<void> {
   setInterval(runTick, TICK_MS);
 
   const frame = () => {
-    drawFrame(ctx, store.data, Date.now(), river, art);
+    drawFrame(ctx, store.data, Date.now(), layout, art);
     requestAnimationFrame(frame);
   };
   requestAnimationFrame(frame);

@@ -20,8 +20,6 @@ export const PALETTE = {
   waterLight: '#7fb8e0',
   foam: '#e8f4fb',
   pool: '#2a5f8c',
-  cliff: '#5b5048',
-  cliffDark: '#433a34',
   paper: '#f4efe2',
   paperShade: '#c9c2b0',
   duck: '#f7d038',

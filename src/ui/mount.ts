@@ -2,7 +2,7 @@
 // 320×180 screen, then matched against where the tasks are drawn right now.
 import type { Store } from '../core';
 import { isFilterActive } from '../core';
-import type { River } from '../render/geometry';
+import type { SceneLayout } from '../render/geometry';
 import { SCREEN_HEIGHT, SCREEN_WIDTH } from '../render/geometry';
 import { layoutTasks } from '../render/draw';
 import type { PlacedTask } from '../render/draw';
@@ -26,7 +26,7 @@ interface Hit {
   clientY: number;
 }
 
-export function mountUi(canvas: HTMLCanvasElement, store: Store, river: River): void {
+export function mountUi(canvas: HTMLCanvasElement, store: Store, layout: SceneLayout): void {
   const layer = el('div', { className: 'ui-layer' });
   document.body.append(layer);
 
@@ -77,7 +77,7 @@ export function mountUi(canvas: HTMLCanvasElement, store: Store, river: River): 
     const y = ((clientY - rect.top) * SCREEN_HEIGHT) / rect.height;
     let best: PlacedTask | null = null;
     let bestDistance = HIT_RADIUS;
-    for (const placed of layoutTasks(store.data, Date.now(), river)) {
+    for (const placed of layoutTasks(store.data, Date.now(), layout)) {
       const d = Math.hypot(placed.at.x - x, placed.at.y - y);
       if (d <= bestDistance) {
         best = placed;
@@ -99,7 +99,7 @@ export function mountUi(canvas: HTMLCanvasElement, store: Store, river: River): 
       __taskRiverDebug: {
         taskPoints: () => {
           const rect = rectOf();
-          return layoutTasks(store.data, Date.now(), river).map((p) => ({
+          return layoutTasks(store.data, Date.now(), layout).map((p) => ({
             id: p.task.id,
             title: p.task.title,
             x: rect.left + (p.at.x * rect.width) / SCREEN_WIDTH,

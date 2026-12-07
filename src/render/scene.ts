@@ -1,10 +1,10 @@
 // The still part of the scene, worked out once at start-up: what every pixel is (ground, bank,
-// river, pool, cliff) and, for river pixels, how far along and across the river they lie, which is
+// river, pool) and, for river pixels, how far along and across the river they lie, which is
 // what the water animation needs. Pure, so tests can check that tasks always float on water.
-import { CLIFF, RIVER_WIDTH, SCREEN_HEIGHT, SCREEN_WIDTH, insidePool } from './geometry';
-import type { River } from './geometry';
+import { RIVER_WIDTH, SCREEN_HEIGHT, SCREEN_WIDTH, insidePool } from './geometry';
+import type { SceneLayout } from './geometry';
 
-export const SURFACE = { ground: 0, bank: 1, river: 2, pool: 3, poolRim: 4, cliff: 5 } as const;
+export const SURFACE = { ground: 0, bank: 1, river: 2, pool: 3, poolRim: 4 } as const;
 export type Surface = (typeof SURFACE)[keyof typeof SURFACE];
 
 /** Width of the sandy bank on each side of the river, in pixels. */
@@ -26,7 +26,8 @@ export function surfaceAt(field: SceneField, x: number, y: number): Surface {
   return field.surface[yi * SCREEN_WIDTH + xi] as Surface;
 }
 
-export function buildSceneField(river: River): SceneField {
+export function buildSceneField(layout: SceneLayout): SceneField {
+  const { river, pool } = layout;
   const size = SCREEN_WIDTH * SCREEN_HEIGHT;
   const nearest = new Float32Array(size).fill(Infinity);
   const along = new Float32Array(size);
@@ -71,11 +72,11 @@ export function buildSceneField(river: River): SceneField {
       const py = y + 0.5;
       const d = nearest[k]!;
       let s: Surface = SURFACE.ground;
-      if (insidePool(px, py)) s = SURFACE.pool;
-      else if (insidePool(px, py, 2)) s = SURFACE.poolRim;
+      // The river runs over the pool's rim where it flows in.
+      if (insidePool(pool, px, py)) s = SURFACE.pool;
       else if (d < RIVER_WIDTH / 2) s = SURFACE.river;
+      else if (insidePool(pool, px, py, 2)) s = SURFACE.poolRim;
       else if (d < reach) s = SURFACE.bank;
-      else if (px >= CLIFF.left && px <= CLIFF.right && py >= CLIFF.top && py <= CLIFF.bottom) s = SURFACE.cliff;
       surface[k] = s;
     }
   }

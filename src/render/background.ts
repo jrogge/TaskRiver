@@ -1,5 +1,5 @@
-// Paints the still scene once: grass tiles, banks, river, cliff, pool and scenery.
-import { CLIFF, RIVER_WIDTH, SCREEN_HEIGHT, SCREEN_WIDTH } from './geometry';
+// Paints the still scene once: grass tiles, banks, river, pool and scenery.
+import { RIVER_WIDTH, SCREEN_HEIGHT, SCREEN_WIDTH } from './geometry';
 import { PALETTE } from './palette';
 import { BANK_WIDTH, SURFACE } from './scene';
 import type { SceneField } from './scene';
@@ -24,8 +24,6 @@ function colorAt(field: SceneField, x: number, y: number): string {
       return PALETTE.pool;
     case SURFACE.poolRim:
       return PALETTE.bank;
-    case SURFACE.cliff:
-      return (y - CLIFF.top) % 5 === 0 ? PALETTE.cliffDark : PALETTE.cliff;
     default: {
       // Flat grass tiles in two shades, with a sparse darker speckle.
       if ((x * 7 + y * 13) % 29 === 0) return PALETTE.grassDark;
@@ -57,8 +55,6 @@ export function paintBackground(field: SceneField): HTMLCanvasElement {
   }
   ctx.putImageData(image, 0, 0);
 
-  for (const d of decorations()) {
-    drawSprite(ctx, DECORATION_SPRITES[d.kind], d.col * TILE + TILE / 2, d.row * TILE + TILE / 2);
-  }
+  for (const d of decorations(field)) drawSprite(ctx, DECORATION_SPRITES[d.kind], d.x, d.y);
   return canvas;
 }

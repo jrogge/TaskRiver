@@ -2,8 +2,8 @@
 import type { AppData, Task } from '../core';
 import { visibleTasks } from '../core';
 import { paintBackground } from './background';
-import { POOL, poolPosition, riverPointAt, RIVER_WIDTH, SCREEN_WIDTH, splitTasks, taskPosition } from './geometry';
-import type { Point, River } from './geometry';
+import { FALL_LENGTH, poolPosition, RIVER_WIDTH, SCREEN_WIDTH, splitTasks, taskPosition } from './geometry';
+import type { Point, SceneLayout } from './geometry';
 import { FLAG_PALETTE, PALETTE } from './palette';
 import { buildSceneField, shimmerPixels } from './scene';
 import type { SceneField } from './scene';
@@ -31,32 +31,38 @@ export interface SceneArt {
   shimmer: number[];
 }
 
-export function createSceneArt(river: River): SceneArt {
-  const field = buildSceneField(river);
+export function createSceneArt(layout: SceneLayout): SceneArt {
+  const field = buildSceneField(layout);
   return { background: paintBackground(field), field, shimmer: shimmerPixels(field) };
 }
 
 /** Where every visible task is drawn right now. Shared by the drawing and by mouse hit tests. */
-export function layoutTasks(data: AppData, now: number, river: River): PlacedTask[] {
+export function layoutTasks(data: AppData, now: number, layout: SceneLayout): PlacedTask[] {
   const groupColor = new Map(data.groups.map((g) => [g.id, FLAG_PALETTE[g.color % FLAG_PALETTE.length]]));
   const flagFor = (task: Task) => (task.groupId === null ? null : (groupColor.get(task.groupId) ?? null));
   const { inRiver, inPool } = splitTasks(visibleTasks(data, now), now);
   const placed: PlacedTask[] = inRiver.map((task) => ({
     task,
-    at: taskPosition(task, now, river),
+    at: taskPosition(task, now, layout.river),
     flag: flagFor(task),
     inPool: false,
   }));
-  inPool.forEach((task, i) => placed.push({ task, at: poolPosition(i), flag: flagFor(task), inPool: true }));
+  inPool.forEach((task, i) => placed.push({ task, at: poolPosition(layout, i), flag: flagFor(task), inPool: true }));
   return placed;
 }
 
-export function drawFrame(ctx: CanvasRenderingContext2D, data: AppData, now: number, river: River, art: SceneArt): void {
+export function drawFrame(
+  ctx: CanvasRenderingContext2D,
+  data: AppData,
+  now: number,
+  layout: SceneLayout,
+  art: SceneArt,
+): void {
   ctx.drawImage(art.background, 0, 0);
   drawShimmer(ctx, art, now);
-  drawWaterfall(ctx, river, now);
+  drawWaterfall(ctx, layout, now);
 
-  for (const p of layoutTasks(data, now, river)) {
+  for (const p of layoutTasks(data, now, layout)) {
     const phase = phaseOf(p.task.id);
     let { x, y } = p.at;
     if (p.inPool) {
@@ -71,7 +77,7 @@ export function drawFrame(ctx: CanvasRenderingContext2D, data: AppData, now: num
     if (p.flag) drawPennant(ctx, x, y, p.flag);
   }
 
-  drawCompletions(ctx, data, now, river);
+  drawCompletions(ctx, data, now, layout);
 }
 
 /** A stable number in [0, 2π) per task, so objects don't all move in step. */
@@ -97,26 +103,33 @@ function drawShimmer(ctx: CanvasRenderingContext2D, art: SceneArt, now: number):
   }
 }
 
-/** Top of the pool's surface at column x, where the falling water lands. */
-function poolTop(x: number): number {
-  const u = (x + 0.5 - POOL.cx) / POOL.rx;
-  return Math.round(POOL.cy - POOL.ry * Math.sqrt(Math.max(0, 1 - u * u)));
-}
-
-/** The waterfall: falling stripes from the river's end down into the pool, with foam where it lands. */
-function drawWaterfall(ctx: CanvasRenderingContext2D, river: River, now: number): void {
+/**
+ * The falls: a short band of tumbling water from the river's end into the pool, in whatever
+ * direction the river flows in, with stripes rushing along it and foam where it lands.
+ */
+function drawWaterfall(ctx: CanvasRenderingContext2D, layout: SceneLayout, now: number): void {
   const frame = Math.floor(now / 160) % 4;
-  const end = riverPointAt(river, 1);
-  const half = Math.round(RIVER_WIDTH / 2) - 3;
-  const top = Math.round(end.y);
-  for (let x = Math.round(end.x) - half; x <= Math.round(end.x) + half; x++) {
-    const bottom = poolTop(x);
-    for (let y = top; y < bottom; y++) {
-      const stripe = (((y - frame * 3 + ((x * 5) % 7)) % 6) + 6) % 6 < 2;
-      pixel(ctx, x, y, stripe ? PALETTE.waterLight : PALETTE.water);
-    }
-    for (let y = bottom - 1; y <= bottom + 1; y++) {
-      if ((x + y + frame) % 3 !== 0) pixel(ctx, x, y, PALETTE.foam);
+  const { at, dir } = layout.falls;
+  const half = RIVER_WIDTH / 2 - 2;
+  const reach = FALL_LENGTH + half + 2;
+  for (let y = Math.floor(at.y - reach); y <= Math.ceil(at.y + reach); y++) {
+    for (let x = Math.floor(at.x - reach); x <= Math.ceil(at.x + reach); x++) {
+      const dx = x + 0.5 - at.x;
+      const dy = y + 0.5 - at.y;
+      const along = dx * dir.x + dy * dir.y;
+      const across = -dx * dir.y + dy * dir.x;
+      if (along < 0 || along > FALL_LENGTH + 1 || Math.abs(across) > half) continue;
+      if (along > FALL_LENGTH - 1) {
+        // Foam where the water lands, flickering.
+        if ((x + y + frame) % 3 !== 0) pixel(ctx, x, y, PALETTE.foam);
+      } else if (Math.abs(across) > half - 1.5) {
+        // Spray along the sides of the drop.
+        if ((Math.floor(along) + frame) % 2 === 0) pixel(ctx, x, y, PALETTE.foam);
+      } else {
+        const wobble = (Math.round(across) * 5 + 70) % 7;
+        const stripe = (((Math.floor(along) - frame * 3 + wobble) % 6) + 6) % 6 < 2;
+        pixel(ctx, x, y, stripe ? PALETTE.waterLight : PALETTE.water);
+      }
     }
   }
 }
@@ -141,12 +154,13 @@ function drawPennant(ctx: CanvasRenderingContext2D, x: number, y: number, color:
 }
 
 /** Tasks completed in the last moment are lifted out of the water with a sparkle. */
-function drawCompletions(ctx: CanvasRenderingContext2D, data: AppData, now: number, river: River): void {
+function drawCompletions(ctx: CanvasRenderingContext2D, data: AppData, now: number, layout: SceneLayout): void {
   for (const task of data.tasks) {
     if (task.status !== 'done' || task.closedAt === null) continue;
     const elapsed = now - task.closedAt;
     if (elapsed < 0 || elapsed >= COMPLETE_MS) continue;
-    const at = task.closedAt < task.dueAt ? taskPosition(task, task.closedAt, river) : { x: POOL.cx, y: POOL.cy };
+    const at: Point =
+      task.closedAt < task.dueAt ? taskPosition(task, task.closedAt, layout.river) : { x: layout.pool.cx, y: layout.pool.cy };
     const t = elapsed / COMPLETE_MS;
     if (t < 0.55) drawSprite(ctx, TASK_SPRITES[task.sprite], at.x, at.y - Math.round(t * 18));
     const r = 3 + t * 10;
