@@ -2,6 +2,8 @@
 name = "task-river"
 version = "0.1.0"
 description = "A desktop task tracker where time is a river"
+license = "GPL-3.0-or-later"
+repository = "https://github.com/jrogge/TaskRiver"
 edition = "2021"
 
 [lib]

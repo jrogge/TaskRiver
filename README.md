@@ -103,3 +103,20 @@ own tasks in the browser and starts with demo tasks.
 - `src-tauri/`: the Tauri app (Rust).
 
 The full spec is the project's spec doc; `CLAUDE.md` has the rules and milestones.
+
+## License
+
+Task River is free software: you can redistribute it and/or modify it under the terms of the GNU
+General Public License as published by the Free Software Foundation, either version 3 of the
+License, or (at your option) any later version.
+
+This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without
+even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU
+General Public License for more details.
+
+You should have received a copy of the GNU General Public License along with this program, in
+[`COPYING`](COPYING). If not, see <https://www.gnu.org/licenses/>.
+
+The bundled font, Press Start 2P (`assets/fonts/press-start-2p.ttf`), is not covered by the GPL:
+it is under the SIL Open Font License 1.1, in [`OFL.txt`](OFL.txt). Every package includes both
+license files.
