@@ -14,24 +14,47 @@ Built with TypeScript, Canvas 2D and Tauri 2, for Linux for now.
 - The tray icon opens the window and has switches for notifications and launching at login.
   Closing the window keeps Task River running in the tray.
 
-## Running it
+## Building from source
 
-Install Rust (`curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh`) and Tauri's
-system libraries. On Debian or Ubuntu:
+Task River builds into a Linux package you install like any other app. You need:
+
+- **Node.js** 20.19 or newer (22 or newer recommended), with npm.
+- **Rust** (stable), installed with rustup:
+  `curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh`
+- **Tauri's system libraries.** On Debian or Ubuntu:
+
+  ```sh
+  sudo apt install libwebkit2gtk-4.1-dev build-essential curl wget file \
+    libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev
+  ```
+
+  For other distributions, see https://v2.tauri.app/start/prerequisites/.
+
+Then build:
 
 ```sh
-sudo apt install libwebkit2gtk-4.1-dev build-essential curl wget file \
-  libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev
-```
-
-For other distributions, see https://v2.tauri.app/start/prerequisites/. Then:
-
-```sh
+git clone https://github.com/jrogge/TaskRiver.git
+cd TaskRiver
 npm install
-npm run tauri dev     # the desktop app
-npm run dev           # or just the river in a browser, at http://localhost:1420, with demo tasks
-npm run tauri build   # a release build
+npm run tauri build
 ```
+
+The first build takes several minutes while Rust compiles everything, and it downloads the
+AppImage packaging tools. Later builds are much faster. The packages end up in
+`src-tauri/target/release/bundle/`:
+
+| Package | File | Install with |
+|---|---|---|
+| Debian, Ubuntu | `deb/Task River_0.1.0_amd64.deb` | `sudo apt install "./src-tauri/target/release/bundle/deb/Task River_0.1.0_amd64.deb"` |
+| Fedora, openSUSE | `rpm/Task River-0.1.0-1.x86_64.rpm` | `sudo dnf install "./src-tauri/target/release/bundle/rpm/Task River-0.1.0-1.x86_64.rpm"` |
+| Any distribution | `appimage/Task River_0.1.0_amd64.AppImage` | Nothing to install: make it executable (`chmod +x`) and run it |
+| Arch | `pacman/` (a `PKGBUILD` and a tarball) | `makepkg -si` in that folder |
+
+To build only the package you want, name it, for example `npm run tauri build -- --bundles deb`.
+
+After installing, Task River is in your applications menu. Your tasks are kept in
+`~/.local/share/com.taskriver.desktop/tasks.json`. Uninstalling the app leaves that file, so a
+reinstall picks up where you left off.
 
 ## Designing your own river
 
@@ -60,10 +83,18 @@ If the drawing can't be used, the app says what's wrong when it starts, for exam
 
 ## Development
 
+With the prerequisites above installed:
+
 ```sh
+npm install
+npm run tauri dev   # the desktop app, reloading as you edit
+npm run dev         # or just the river in a browser, at http://localhost:1420, with demo tasks
 npm test            # core and rendering tests (run in UTC; tests/dst.test.ts covers daylight saving)
 npm run typecheck
 ```
+
+`npm run tauri dev` uses the same tasks file as an installed copy. The browser version keeps its
+own tasks in the browser and starts with demo tasks.
 
 - `src/core/`: all task logic, pure functions over immutable data. No DOM, Canvas or Tauri here.
 - `src/render/`: the river layout (`geometry.ts`, `svgRiver.ts`), the scene, sprites and drawing.
