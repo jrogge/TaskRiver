@@ -1,9 +1,8 @@
-// What only the desktop build can do: OS notifications, the tray menu's two settings, and launch
-// at login. In a plain browser (development) a stand-in logs notifications to the console.
+// What only the desktop build can do: OS notifications (clicking one opens the app), the tray
+// menu's two settings, and launch at login. In a plain browser (development) a stand-in logs notifications to the console.
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import { disable, enable, isEnabled } from '@tauri-apps/plugin-autostart';
-import { isPermissionGranted, requestPermission, sendNotification } from '@tauri-apps/plugin-notification';
 import type { OutgoingMessage, Settings } from '../core';
 
 export type TraySetting = keyof Settings;
@@ -21,13 +20,9 @@ export function createDesktop(): Desktop {
 }
 
 function tauriDesktop(): Desktop {
-  let permission: Promise<boolean> | null = null;
-  const allowed = () =>
-    (permission ??= (async () => (await isPermissionGranted()) || (await requestPermission()) === 'granted')());
-
   return {
     async notify(message) {
-      if (await allowed()) sendNotification({ title: message.title, body: message.body });
+      await invoke('notify', { title: message.title, body: message.body });
     },
     onTrayToggle(handler) {
       void listen<string>('tray-toggle', (event) => {

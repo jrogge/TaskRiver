@@ -1,6 +1,6 @@
 // The desktop shell. The window holds the whole app; this file adds what only the OS side can do:
-// a tray icon whose menu is the app's only settings, and closing the window to the tray so
-// notifications keep arriving. The settings themselves live in the app's data file; the web side
+// a tray icon whose menu is the app's only settings, notifications that open the app when clicked,
+// and closing the window to the tray so notifications keep arriving. The settings themselves live in the app's data file; the web side
 // tells the tray which boxes to tick (sync_tray) and hears about clicks ("tray-toggle").
 use tauri::{
     menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem},
@@ -20,6 +20,34 @@ fn sync_tray(checks: State<TrayChecks>, notifications: bool, launch_at_login: bo
     Ok(())
 }
 
+/// Shows a desktop notification. Clicking it opens the app's window. The notification plugin can't
+/// tell when a notification is clicked on Linux, so this talks to the notification service itself.
+#[tauri::command]
+fn notify(app: AppHandle, title: String, body: String) {
+    // Showing and then waiting for the click both block, so they get a thread of their own.
+    std::thread::spawn(move || {
+        let mut notification = notify_rust::Notification::new();
+        notification.appname("Task River").icon("task-river").summary(&title).body(&body);
+        #[cfg(all(unix, not(target_os = "macos")))]
+        {
+            // "default" is the action for a click on the notification itself; it gets no button.
+            notification.action("default", "Open Task River");
+            match notification.show() {
+                Ok(handle) => handle.wait_for_action(|action| {
+                    if action == "default" {
+                        show_main_window(&app);
+                    }
+                }),
+                Err(err) => eprintln!("Could not show a notification: {err}"),
+            }
+        }
+        #[cfg(not(all(unix, not(target_os = "macos"))))]
+        if let Err(err) = notification.show() {
+            eprintln!("Could not show a notification: {err}");
+        }
+    });
+}
+
 fn show_main_window(app: &AppHandle) {
     if let Some(window) = app.get_webview_window("main") {
         let _ = window.unminimize();
@@ -31,9 +59,8 @@ fn show_main_window(app: &AppHandle) {
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_fs::init())
-        .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_autostart::init(tauri_plugin_autostart::MacosLauncher::LaunchAgent, None))
-        .invoke_handler(tauri::generate_handler![sync_tray])
+        .invoke_handler(tauri::generate_handler![sync_tray, notify])
         .setup(|app| {
             let open = MenuItem::with_id(app, "open", "Open", true, None::<&str>)?;
             let notifications = CheckMenuItem::with_id(app, "notifications", "Notifications", true, true, None::<&str>)?;

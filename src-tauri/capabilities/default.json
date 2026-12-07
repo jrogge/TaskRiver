@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "The main window may read and write the data file in the app data folder, send notifications, and turn launch at login on or off.",
+  "description": "The main window may read and write the data file in the app data folder and turn launch at login on or off.",
   "windows": [
     "main"
   ],
@@ -14,7 +14,6 @@
     "fs:allow-exists",
     "fs:allow-rename",
     "fs:allow-mkdir",
-    "notification:default",
     "autostart:allow-enable",
     "autostart:allow-disable",
     "autostart:allow-is-enabled"

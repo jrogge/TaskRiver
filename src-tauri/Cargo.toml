@@ -14,5 +14,5 @@ tauri-build = { version = "2", features = [] }
 [dependencies]
 tauri = { version = "2", features = ["tray-icon"] }
 tauri-plugin-fs = "2"
-tauri-plugin-notification = "2"
+notify-rust = "4.19"
 tauri-plugin-autostart = "2"

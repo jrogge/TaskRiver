@@ -23,8 +23,9 @@ underspecified, ask rather than guess.
 - Every change to the core comes with tests. Run `npm test` and `npm run typecheck` before
   finishing any step.
 - UI changes go through `store.update((data, ctx) => coreFunction(data, ctx, ...))`.
-- Call `store.tick()` at launch and every 60 seconds; show the messages it returns with the Tauri
-  notification plugin.
+- Call `store.tick()` at launch and every 60 seconds; show the messages it returns with the app's
+  `notify` command (`src-tauri/src/lib.rs`, using notify-rust), which opens the window when a
+  notification is clicked. Tauri's notification plugin can't report clicks on Linux.
 - Implement `TextStorage` for Tauri with the fs plugin, writing to a temp file and then renaming it.
   If `store.load()` throws, back the damaged file up and tell the user; never overwrite it.
 - Tests run in UTC (`TZ=UTC` in the npm script); `tests/dst.test.ts` covers daylight saving.

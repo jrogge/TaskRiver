@@ -200,7 +200,7 @@ The renderer never changes data: it asks the core for the visible tasks and thei
 | --- | --- |
 | Language | TypeScript |
 | Rendering | Canvas 2D, image smoothing off, integer scaling |
-| Desktop shell | Tauri 2, with its fs, notification and autostart plugins and built-in tray icon |
+| Desktop shell | Tauri 2, with its fs and autostart plugins and built-in tray icon; notifications through notify-rust, so a click can open the window |
 | Build | Vite |
 | Tests | Vitest, for the core only |
 | Art tools | Aseprite (or any pixel editor) exporting PNG sprite sheets |
