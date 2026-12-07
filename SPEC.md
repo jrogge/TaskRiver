@@ -145,7 +145,7 @@ One fixed scene viewed from above at a slight angle: a river winds back and fort
 - **Resolution.** Drawn at 320 × 180 pixels and scaled up by a whole number (4× = 1280 × 720) with no smoothing, letterboxed if the window's shape doesn't match. Same approach as Celeste.
 - **Tiles.** 16 × 16 pixel grass tiles in two shades; the banks, water and scenery are placed around the river from the drawing.
 - **Palette.** One fixed palette of about 24 colors; soft greens and blues for the land and water, warm accents for task objects and group flags.
-- **Font.** A single small pixel font (around 5 × 7) for all text, including the forms.
+- **Font.** Press Start 2P (CodeMan38, SIL Open Font License), an 8 px pixel font, for all text, including the forms; sizes are multiples of 8 px.
 - **Motion.** Light streaks drift slowly down the river, about 2 pixels a second, one pixel at a time; each spans most of the river's width and is uneven in thickness. Foam at the falls; the waterfall loops; task objects bob gently in step with the water and rotate a little with the current. A couple of ambient touches (swaying reeds, an occasional fish jump) at most.
 
 ### Scene

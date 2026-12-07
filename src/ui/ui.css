@@ -1,6 +1,13 @@
 /* Panels over the scene: small, square and pixel-styled, in the scene's palette and pixel font. */
-@import '@fontsource/pixelify-sans/400.css';
-@import '@fontsource/pixelify-sans/600.css';
+/* Press Start 2P, SIL Open Font License 1.1 (see OFL.txt). Shipped unmodified: its name is reserved,
+   so a cut-down copy couldn't keep it. Drawn on an 8 px grid: sizes are multiples of 8 to stay crisp. */
+@font-face {
+  font-family: 'Press Start 2P';
+  src: url('../../assets/fonts/press-start-2p.ttf') format('truetype');
+  font-weight: normal;
+  font-style: normal;
+  font-display: block;
+}
 
 /* The hidden attribute must always hide, even on elements that set their own display. */
 [hidden] { display: none !important; }
@@ -17,7 +24,7 @@
 }
 
 /* Empty space passes the mouse through to the river; only the panels take it. */
-.ui-layer { position: fixed; inset: 0; pointer-events: none; font-family: 'Pixelify Sans', monospace; font-size: 16px; color: var(--ink); }
+.ui-layer { position: fixed; inset: 0; pointer-events: none; font-family: 'Press Start 2P', monospace; font-size: 8px; font-synthesis: none; color: var(--ink); }
 .ui-layer button, .ui-layer input, .ui-layer select, .ui-layer label, .ui-layer .card,
 .ui-layer .modal-backdrop, .ui-layer .undo-note, .ui-layer .corner, .ui-layer .panel { pointer-events: auto; }
 
@@ -29,8 +36,8 @@
 }
 .tooltip, .card { position: fixed; padding: 6px 8px; max-width: 260px; }
 .tooltip { pointer-events: none; }
-.card strong { font-weight: 600; }
-.card-detail { color: var(--muted); font-size: 14px; margin-top: 2px; }
+.card strong { font-weight: normal; }
+.card-detail { color: var(--muted); font-size: 8px; margin-top: 2px; }
 .card-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 
 button {
@@ -48,33 +55,33 @@ button:active { transform: translate(1px, 1px); box-shadow: 1px 1px 0 rgba(30, 2
 button.primary { background: var(--water); color: #fff; }
 button.primary:hover { background: var(--water-deep); }
 button.danger { color: var(--danger); }
-button.small { padding: 0 6px; font-size: 14px; box-shadow: none; }
-button.strong { font-weight: 600; }
+button.small { padding: 3px 6px; font-size: 8px; box-shadow: none; }
+button.strong { font-weight: normal; background: var(--danger); color: #fff; }
 button:disabled { opacity: 0.5; }
 
-input, select { font: inherit; color: var(--ink); background: #fffdf6; padding: 3px 6px; border: 2px solid var(--ink); border-radius: 0; }
+input, select { font: inherit; color: var(--ink); background: #fffdf6; padding: 5px 6px; border: 2px solid var(--ink); border-radius: 0; }
 input[type=checkbox] { accent-color: var(--water); width: 16px; height: 16px; }
 input[type=range] { accent-color: var(--water); }
 
 /* Forms: a centred panel over a dimmed scene. */
 .modal-backdrop { position: fixed; inset: 0; background: rgba(30, 26, 36, 0.4); display: flex; align-items: center; justify-content: center; }
 .modal { padding: 14px 16px; width: 320px; display: flex; flex-direction: column; gap: 10px; }
-.modal h2, .panel h2 { font-size: 18px; font-weight: 600; margin: 0; }
+.modal h2, .panel h2 { font-size: 16px; font-weight: normal; margin: 0; }
 .modal label, .panel label { display: flex; flex-direction: column; gap: 3px; }
 .modal .check, .panel label.check { flex-direction: row; align-items: center; gap: 6px; }
 .form-section { display: flex; flex-direction: column; gap: 8px; }
 .modal-actions { display: flex; justify-content: flex-end; gap: 8px; }
-.error { color: var(--danger); margin: 0; font-size: 14px; }
-.note { color: var(--muted); margin: 0; font-size: 14px; }
+.error { color: var(--danger); margin: 0; font-size: 8px; }
+.note { color: var(--muted); margin: 0; font-size: 8px; }
 .quick-picks { display: flex; gap: 4px; margin-top: -4px; }
-.quick-picks button { padding: 0 8px; font-size: 14px; box-shadow: none; }
+.quick-picks button { padding: 3px 8px; font-size: 8px; box-shadow: none; }
 
 /* The undo note after completing a task, bottom-left for 5 seconds. */
 .undo-note { position: fixed; left: 10px; bottom: 10px; padding: 6px 8px; display: flex; gap: 10px; align-items: center; }
 
 /* Corner buttons: new task and filter. The funnel shows a dot while a filter is active. */
 .corner { position: fixed; right: 10px; top: 10px; display: flex; gap: 6px; }
-.corner-button { position: relative; width: 34px; height: 34px; padding: 0; font-size: 22px; line-height: 1; display: flex; align-items: center; justify-content: center; }
+.corner-button { position: relative; width: 34px; height: 34px; padding: 0; font-size: 16px; line-height: 1; display: flex; align-items: center; justify-content: center; }
 .active-dot { position: absolute; right: 2px; top: 2px; width: 8px; height: 8px; background: #e4572e; border: 1px solid var(--ink); }
 
 /* The filter panel sits under the corner buttons and leaves the river visible, since changes apply live. */
