@@ -78,6 +78,44 @@ describe('tasks', () => {
     expect(edited.tasks[0]!.title).toBe('b');
   });
 
+  it('sets the time left, keeping the length of the trip', () => {
+    const ctx = clock();
+    const { data, task } = createTask(createEmptyData(), ctx(T0), { title: 'a', flowDays: 4 });
+    const now = T0 + DAY_MS;
+    const t = editTask(data, ctx(now), task.id, { leftDays: 1 + 6 / 24 }).tasks[0]!;
+    expect(t.dueAt).toBe(now + DAY_MS + 6 * HOUR_MS);
+    expect(flowDays(t)).toBe(4);
+    expect(progress(t, now)).toBeCloseTo(1 - 30 / 96, 9);
+  });
+
+  it('sets the whole trip and the time left together', () => {
+    const ctx = clock();
+    const { data, task } = createTask(createEmptyData(), ctx(T0), { title: 'a', flowDays: 4 });
+    const now = T0 + DAY_MS;
+    const t = editTask(data, ctx(now), task.id, { flowDays: 10, leftDays: 2.5 }).tasks[0]!;
+    expect(t.dueAt).toBe(now + 2.5 * DAY_MS);
+    expect(t.createdAt).toBe(t.dueAt - 10 * DAY_MS);
+    expect(progress(t, now)).toBeCloseTo(0.75, 9);
+  });
+
+  it('can keep an overdue task overdue while changing its trip', () => {
+    const ctx = clock();
+    const { data, task } = createTask(createEmptyData(), ctx(T0), { title: 'a', flowDays: 1 });
+    const now = T0 + 3 * DAY_MS;
+    const t = editTask(data, ctx(now), task.id, { flowDays: 5, leftDays: (task.dueAt - now) / DAY_MS }).tasks[0]!;
+    expect(t.dueAt).toBe(task.dueAt);
+    expect(flowDays(t)).toBe(5);
+  });
+
+  it('refuses more time left than the whole trip, and time edits on daily tasks', () => {
+    const ctx = clock();
+    const { data, task } = createTask(createEmptyData(), ctx(T0), { title: 'a', flowDays: 2 });
+    expect(() => editTask(data, ctx(T0), task.id, { leftDays: 3 })).toThrow(/more than the whole trip/);
+    expect(() => editTask(data, ctx(T0), task.id, { flowDays: 1, leftDays: 1.5 })).toThrow(/more than the whole trip/);
+    expect(() => editTask(data, ctx(T0), task.id, { leftDays: Number.NaN })).toThrow(CoreError);
+    expect(editTask(data, ctx(T0), task.id, { flowDays: 3, leftDays: 3 }).tasks[0]!.dueAt).toBe(T0 + 3 * DAY_MS);
+  });
+
   it('forgets notifications that are back in the future after an edit', () => {
     const ctx = clock();
     let { data, task } = createTask(createEmptyData(), ctx(T0), { title: 'a', flowDays: 1 });

@@ -54,7 +54,14 @@ export function reopenTask(data: AppData, taskId: string): AppData {
 export interface TaskEdit {
   title?: string;
   groupId?: string | null;
+  /** The whole trip from source to falls. Given alone, the task keeps its start and its due time moves. */
   flowDays?: number;
+  /**
+   * Time from now until the task reaches the falls; the due time becomes now + this, and the
+   * start moves so the trip keeps its length (or takes flowDays, if that is given too). Negative
+   * means already overdue. It can't be more than the whole trip.
+   */
+  leftDays?: number;
 }
 
 /**
@@ -69,9 +76,21 @@ function keepPastNotifications(task: Task, now: number): NotificationKind[] {
 
 export function editTask(data: AppData, ctx: Ctx, taskId: string, edit: TaskEdit): AppData {
   const task = findTask(data, taskId);
-  if (edit.flowDays !== undefined) {
+  if (edit.flowDays !== undefined || edit.leftDays !== undefined) {
     if (task.seriesId !== null) throw new CoreError('Daily tasks have a due time, not a flow time; edit the series');
-    checkFlowDays(edit.flowDays);
+  }
+  if (edit.flowDays !== undefined) checkFlowDays(edit.flowDays);
+  if (edit.leftDays !== undefined && !Number.isFinite(edit.leftDays)) throw new CoreError('Time left must be a number');
+
+  const flow = edit.flowDays !== undefined ? Math.round(edit.flowDays * DAY_MS) : task.dueAt - task.createdAt;
+  let createdAt = task.createdAt;
+  let dueAt = task.dueAt;
+  if (edit.leftDays !== undefined) {
+    dueAt = ctx.now + Math.round(edit.leftDays * DAY_MS);
+    createdAt = dueAt - flow;
+    if (createdAt > ctx.now) throw new CoreError("Time left can't be more than the whole trip");
+  } else if (edit.flowDays !== undefined) {
+    dueAt = task.createdAt + flow;
   }
   if (edit.groupId !== undefined) assertGroupExists(data, edit.groupId);
   const title = edit.title !== undefined ? cleanTitle(edit.title) : task.title;
@@ -81,7 +100,8 @@ export function editTask(data: AppData, ctx: Ctx, taskId: string, edit: TaskEdit
       ...t,
       title,
       groupId: edit.groupId !== undefined ? edit.groupId : t.groupId,
-      dueAt: edit.flowDays !== undefined ? t.createdAt + Math.round(edit.flowDays * DAY_MS) : t.dueAt,
+      createdAt,
+      dueAt,
     };
     return { ...next, notified: keepPastNotifications(next, ctx.now) };
   });

@@ -114,6 +114,7 @@ describe('daily tasks', () => {
     const ctx = clock();
     const { data } = createDailyTask(createEmptyData(), ctx(at(3, 12)), { title: 'Meds', dueTime: '21:00' });
     expect(() => editTask(data, ctx(at(3, 12)), data.tasks[0]!.id, { flowDays: 3 })).toThrow(CoreError);
+    expect(() => editTask(data, ctx(at(3, 12)), data.tasks[0]!.id, { leftDays: 0.1 })).toThrow(CoreError);
   });
 
   it('stopping removes open instances, keeps history, and spawns nothing more', () => {

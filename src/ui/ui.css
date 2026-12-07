@@ -80,8 +80,17 @@ input[type=range] { accent-color: var(--water); }
 /* The filter panel sits under the corner buttons and leaves the river visible, since changes apply live. */
 .panel { position: fixed; right: 10px; top: 54px; padding: 10px 12px; width: 280px; display: flex; flex-direction: column; gap: 10px; }
 .panel label.inline { flex-direction: row; align-items: center; gap: 6px; }
-.panel label.check { flex: 1; }
+.panel .group-row label.check { flex: 1; }
 .panel .days-box { width: 70px; }
-.panel fieldset { border: 2px solid var(--paper-shade); display: flex; flex-direction: column; gap: 4px; margin: 0; }
+/* The groups box, with its title sitting on the top border. */
+.panel .group-box { position: relative; border: 2px solid var(--paper-shade); margin-top: 8px; padding: 12px 10px 10px; }
+.panel .group-box-title { position: absolute; top: -11px; left: 8px; padding: 0 3px; background: var(--paper); }
+.panel .group-list { display: flex; flex-direction: column; gap: 4px; }
 .group-row { display: flex; align-items: center; gap: 4px; }
 .group-row input[type=text] { flex: 1; min-width: 0; }
+
+/* Days and hours boxes side by side. */
+.duration { display: flex; flex-direction: column; gap: 3px; }
+.duration-row { display: flex; gap: 12px; }
+.modal .duration-row label { flex-direction: row; align-items: center; gap: 5px; }
+.duration-row input { width: 64px; }

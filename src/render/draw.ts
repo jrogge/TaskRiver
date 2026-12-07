@@ -13,7 +13,7 @@ import { drawSprite } from './sprites';
 export { FLAG_PALETTE };
 
 /** How long the completion animation lasts. */
-const COMPLETE_MS = 900;
+const COMPLETE_MS = 1800;
 
 export interface PlacedTask {
   task: Task;
@@ -67,10 +67,12 @@ export function drawFrame(
     let { x, y } = p.at;
     if (p.inPool) {
       // A slow, worried wobble for overdue tasks.
-      x += Math.round(Math.sin(now / 900 + phase) * 1.4);
+      x += Math.round(Math.sin(now / 1800 + phase) * 1.4);
     } else {
-      // Gentle bobbing in two frames.
-      y += Math.floor((now + phase * 1000) / 600) % 2;
+      // Gentle bobbing in two frames, a step every other time the water moves, so the two move
+      // together. Half the tasks are a step behind the others, so they don't all bob at once.
+      const offset = phase < Math.PI ? 0 : 1;
+      y += Math.floor((waterStep(now) + offset) / 2) % 2;
     }
     if (p.task.seriesId !== null) drawRipples(ctx, x, y, now);
     drawSprite(ctx, TASK_SPRITES[p.task.sprite], x, y);
@@ -92,15 +94,50 @@ function pixel(ctx: CanvasRenderingContext2D, x: number, y: number, color: strin
   ctx.fillRect(x, y, 1, 1);
 }
 
-/** Light streaks that drift downstream, in 4 frames. */
+/** How fast the light streaks drift downstream, in pixels per second. */
+const SHIMMER_SPEED = 2;
+/** Distance between one streak and the next along the river. */
+const SHIMMER_SPACING = 20;
+/** How far a streak's ends trail behind its middle, so it bows downstream like the current. */
+const SHIMMER_BOW = 4;
+
+/** The water's clock: how many pixels the streaks have moved. Floating tasks bob in time with it. */
+function waterStep(now: number): number {
+  return Math.floor((now / 1000) * SHIMMER_SPEED);
+}
+
+/**
+ * Light streaks that drift slowly downstream, one pixel at a time. Each spans most of the river
+ * and bows forward in the middle. Streaks differ in width, thickness and where they sit across,
+ * and each is lumpy: thicker in some places than others, thinning toward its ends.
+ */
 function drawShimmer(ctx: CanvasRenderingContext2D, art: SceneArt, now: number): void {
-  const frame = Math.floor(now / 250) % 4;
+  const half = RIVER_WIDTH / 2;
+  const drift = waterStep(now);
   ctx.fillStyle = PALETTE.waterLight;
   for (const k of art.shimmer) {
-    const lane = Math.floor((art.field.across[k]! + RIVER_WIDTH / 2) / 4);
-    const along = Math.floor(art.field.along[k]!) + lane * 9 - frame * 6;
-    if (((along % 24) + 24) % 24 < 2) ctx.fillRect(k % SCREEN_WIDTH, Math.floor(k / SCREEN_WIDTH), 1, 1);
+    const across = art.field.across[k]!;
+    const bow = Math.round(SHIMMER_BOW * (across / half) ** 2);
+    const u = Math.floor(art.field.along[k]!) + bow - drift;
+    const band = Math.floor(u / SHIMMER_SPACING);
+    const into = u - band * SHIMMER_SPACING;
+    if (into >= 8) continue;
+    // Per streak: 60 to 95% of the river's width, nudged a little to one side, 2 to 5 px thick.
+    const h = bandHash(band);
+    const reach = half * (0.6 + (h % 8) * 0.05);
+    const side = Math.abs(across - ((h >> 3) % 5) + 2);
+    if (side >= reach) continue;
+    // Lumps every 3 px across add 0 to 3 px; the outer part of the streak thins by 2.
+    const lump = bandHash(band * 31 + Math.floor((across + half) / 3)) % 4;
+    const thickness = 2 + ((h >> 6) % 4) + lump - (side > reach * 0.7 ? 2 : 0);
+    if (into < Math.max(1, thickness)) ctx.fillRect(k % SCREEN_WIDTH, Math.floor(k / SCREEN_WIDTH), 1, 1);
   }
+}
+
+function bandHash(n: number): number {
+  let h = Math.imul(n ^ 0x9e3779b9, 0x85ebca6b);
+  h ^= h >>> 13;
+  return (Math.imul(h, 0xc2b2ae35) ^ (h >>> 16)) >>> 0;
 }
 
 /**
@@ -108,7 +145,7 @@ function drawShimmer(ctx: CanvasRenderingContext2D, art: SceneArt, now: number):
  * direction the river flows in, with stripes rushing along it and foam where it lands.
  */
 function drawWaterfall(ctx: CanvasRenderingContext2D, layout: SceneLayout, now: number): void {
-  const frame = Math.floor(now / 160) % 4;
+  const frame = Math.floor(now / 320) % 4;
   const { at, dir } = layout.falls;
   const half = RIVER_WIDTH / 2 - 2;
   const reach = FALL_LENGTH + half + 2;
@@ -136,7 +173,7 @@ function drawWaterfall(ctx: CanvasRenderingContext2D, layout: SceneLayout, now: 
 
 /** A daily task's ring of ripples, so habits are recognizable at a glance. */
 function drawRipples(ctx: CanvasRenderingContext2D, x: number, y: number, now: number): void {
-  const r = 8 + (Math.floor(now / 500) % 2);
+  const r = 8 + (Math.floor(now / 1000) % 2);
   for (let i = 0; i < 20; i++) {
     const a = (i / 20) * Math.PI * 2;
     pixel(ctx, Math.round(x + Math.cos(a) * r), Math.round(y + Math.sin(a) * r * 0.6), PALETTE.waterLight);

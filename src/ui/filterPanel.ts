@@ -78,10 +78,14 @@ export class FilterPanel {
 
     this.node.replaceChildren(
       el('h2', { textContent: 'Filter' }),
-      el('fieldset', {}, [
-        el('legend', { textContent: 'Groups' }),
-        ...data.groups.map((g) => this.groupRow(g, filter)),
-        el('label', { className: 'check' }, [ungrouped, 'Ungrouped']),
+      // A plain box rather than a fieldset: WebKitGTK sometimes counts a legend's height twice,
+      // so the panel changed size each time it was rebuilt (on Clear, or on reopening).
+      el('div', { className: 'group-box', role: 'group' }, [
+        el('div', { className: 'group-box-title', textContent: 'Groups' }),
+        el('div', { className: 'group-list' }, [
+          ...data.groups.map((g) => this.groupRow(g, filter)),
+          el('label', { className: 'check' }, [ungrouped, 'Ungrouped']),
+        ]),
       ]),
       el('label', { className: 'inline' }, ['Due within', dueWithin, 'days']),
       el('label', {}, [el('span', {}, ['Down river: ', sliderLabel]), slider]),

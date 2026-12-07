@@ -87,7 +87,10 @@ export function buildSceneField(layout: SceneLayout): SceneField {
 export function shimmerPixels(field: SceneField): number[] {
   const out: number[] = [];
   for (let k = 0; k < field.surface.length; k++) {
-    if (field.surface[k] === SURFACE.river && Math.abs(field.across[k]!) < RIVER_WIDTH / 2 - 3) out.push(k);
+    // Not in the rounded end at the source, where every pixel is at the same distance along.
+    if (field.surface[k] === SURFACE.river && Math.abs(field.across[k]!) < RIVER_WIDTH / 2 - 2 && field.along[k]! > 1) {
+      out.push(k);
+    }
   }
   return out;
 }

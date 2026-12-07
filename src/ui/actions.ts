@@ -1,5 +1,6 @@
 // The changes the user makes by hand, each sent through the store as a core function.
 import {
+  DAY_MS,
   completeTask,
   createDailyTask,
   createTask,
@@ -39,15 +40,29 @@ export function createAction(store: Store, values: TaskFormValues): void {
   });
 }
 
-/** Saves an edit. Daily instances have a due time rather than a flow time, so theirs is left alone. */
-export function editAction(store: Store, taskId: string, values: TaskFormValues): void {
+export interface TaskEditValues {
+  title: string;
+  groupName: string;
+  /** The whole trip, if the user changed it. */
+  flowDays?: number;
+  /** The time left, if the user changed it. */
+  leftDays?: number;
+}
+
+/**
+ * Saves an edit. Only the times the user changed are changed: a new whole trip with the time left
+ * untouched keeps the due time and moves the start. Daily instances have no times to edit here.
+ */
+export function editAction(store: Store, taskId: string, values: TaskEditValues): void {
   const isDaily = findTask(store.data, taskId).seriesId !== null;
   store.update((data, ctx) => {
     const group = resolveGroup(data, ctx, values.groupName);
+    const task = findTask(group.data, taskId);
+    const leftDays = values.leftDays ?? (values.flowDays !== undefined ? (task.dueAt - ctx.now) / DAY_MS : undefined);
     return editTask(group.data, ctx, taskId, {
       title: values.title,
       groupId: group.groupId,
-      ...(isDaily ? {} : { flowDays: values.flowDays }),
+      ...(isDaily ? {} : { flowDays: values.flowDays, leftDays }),
     });
   });
 }
