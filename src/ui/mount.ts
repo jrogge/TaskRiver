@@ -18,7 +18,7 @@ const FUNNEL_SVG =
   '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M2 3h12l-5 6v4l-2 1V9z" fill="currentColor"/></svg>';
 
 /** How close, in screen pixels, the pointer must be to a task to count as on it. */
-const HIT_RADIUS = 6;
+const HIT_RADIUS = 7;
 
 interface Hit {
   placed: PlacedTask;

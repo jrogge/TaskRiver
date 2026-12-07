@@ -5,8 +5,14 @@ import { progress } from '../core';
 export const SCREEN_WIDTH = 320;
 export const SCREEN_HEIGHT = 180;
 
-/** How wide the river is drawn, in screen pixels. */
-export const RIVER_WIDTH = 12;
+/** How wide the river is drawn, in screen pixels; wide enough for 12 px objects in different lanes. */
+export const RIVER_WIDTH = 22;
+
+/** The overdue pool at the bottom-right, below the falls: an ellipse. */
+export const POOL = { cx: 272, cy: 162, rx: 44, ry: 16 } as const;
+
+/** The cliff the river drops over, just behind the waterfall. */
+export const CLIFF = { left: 222, right: 250, top: 126, bottom: 153 } as const;
 
 /** Control points the river's spline passes through, from source (first) to waterfall (last). */
 const CONTROL_POINTS: Point[] = [
@@ -106,11 +112,16 @@ export function taskPosition(task: Task, now: number, river: River): Point {
   return { x: along.x + along.nx * across, y: along.y + along.ny * across };
 }
 
-/** Pool slots: a small grid beside the waterfall, where tasks wait once they are due. */
+/** Pool slots: three rows of six in the pool below the falls, where tasks wait once they are due. */
 export function poolPosition(index: number): Point {
-  const column = index % 6;
-  const row = Math.floor(index / 6);
-  return { x: 296 - column * 6, y: 168 - row * 6 };
+  const slot = index % 18;
+  const column = slot % 6;
+  const row = Math.floor(slot / 6);
+  return { x: 252 + column * 10, y: 154 + row * 9 };
+}
+
+export function insidePool(x: number, y: number, margin = 0): boolean {
+  return ((x - POOL.cx) / (POOL.rx + margin)) ** 2 + ((y - POOL.cy) / (POOL.ry + margin)) ** 2 <= 1;
 }
 
 /** Tasks that have reached the waterfall (or passed it) wait in the pool; the rest are in the river. */

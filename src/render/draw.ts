@@ -1,95 +1,167 @@
 // Draws one frame of the river. Reads the core's data; never changes it.
 import type { AppData, Task } from '../core';
 import { visibleTasks } from '../core';
-import { poolPosition, riverPointAt, RIVER_WIDTH, SCREEN_HEIGHT, SCREEN_WIDTH, splitTasks, taskPosition } from './geometry';
+import { paintBackground } from './background';
+import { POOL, poolPosition, riverPointAt, RIVER_WIDTH, SCREEN_WIDTH, splitTasks, taskPosition } from './geometry';
 import type { Point, River } from './geometry';
+import { FLAG_PALETTE, PALETTE } from './palette';
+import { buildSceneField, shimmerPixels } from './scene';
+import type { SceneField } from './scene';
+import { TASK_SPRITES } from './spriteData';
+import { drawSprite } from './sprites';
 
-const BACKGROUND = '#16202c';
-const RIVER_COLOR = '#2f6f9f';
-const WATERFALL_COLOR = '#d8ecf7';
-/** Placeholder object color; real sprites arrive with the placeholder art. */
-const OBJECT_COLOR = '#f2e6c9';
-const POLE_COLOR = '#3b2f2f';
+export { FLAG_PALETTE };
 
-/** Colors for groups, indexed by Group.color (0 to GROUP_COLOR_COUNT - 1). */
-export const FLAG_PALETTE = [
-  '#e4572e',
-  '#f3a712',
-  '#a7c957',
-  '#2a9d8f',
-  '#577590',
-  '#9b5de5',
-  '#f15bb5',
-  '#8d6e63',
-];
-
-const SQUARE = 4;
+/** How long the completion animation lasts. */
+const COMPLETE_MS = 900;
 
 export interface PlacedTask {
   task: Task;
-  /** Screen position in the 320×180 canvas. */
+  /** Screen position in the 320×180 canvas (before bobbing). */
   at: Point;
   /** The group's pennant color, or null for an ungrouped task. */
   flag: string | null;
+  inPool: boolean;
+}
+
+/** Everything about the scene that is worked out once. */
+export interface SceneArt {
+  background: HTMLCanvasElement;
+  field: SceneField;
+  shimmer: number[];
+}
+
+export function createSceneArt(river: River): SceneArt {
+  const field = buildSceneField(river);
+  return { background: paintBackground(field), field, shimmer: shimmerPixels(field) };
 }
 
 /** Where every visible task is drawn right now. Shared by the drawing and by mouse hit tests. */
 export function layoutTasks(data: AppData, now: number, river: River): PlacedTask[] {
   const groupColor = new Map(data.groups.map((g) => [g.id, FLAG_PALETTE[g.color % FLAG_PALETTE.length]]));
-  const { inRiver, inPool } = splitTasks(visibleTasks(data, now), now);
   const flagFor = (task: Task) => (task.groupId === null ? null : (groupColor.get(task.groupId) ?? null));
-  const placed: PlacedTask[] = inRiver.map((task) => ({ task, at: taskPosition(task, now, river), flag: flagFor(task) }));
-  inPool.forEach((task, i) => {
-    placed.push({ task, at: poolPosition(i), flag: flagFor(task) });
-  });
+  const { inRiver, inPool } = splitTasks(visibleTasks(data, now), now);
+  const placed: PlacedTask[] = inRiver.map((task) => ({
+    task,
+    at: taskPosition(task, now, river),
+    flag: flagFor(task),
+    inPool: false,
+  }));
+  inPool.forEach((task, i) => placed.push({ task, at: poolPosition(i), flag: flagFor(task), inPool: true }));
   return placed;
 }
 
-export function drawFrame(ctx: CanvasRenderingContext2D, data: AppData, now: number, river: River): void {
-  ctx.fillStyle = BACKGROUND;
-  ctx.fillRect(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT);
-
-  drawRiver(ctx, river);
-  drawWaterfall(ctx, river);
+export function drawFrame(ctx: CanvasRenderingContext2D, data: AppData, now: number, river: River, art: SceneArt): void {
+  ctx.drawImage(art.background, 0, 0);
+  drawShimmer(ctx, art, now);
+  drawWaterfall(ctx, river, now);
 
   for (const p of layoutTasks(data, now, river)) {
-    drawSquare(ctx, p.at.x, p.at.y, OBJECT_COLOR);
-    if (p.flag) drawPennant(ctx, p.at.x, p.at.y, p.flag);
+    const phase = phaseOf(p.task.id);
+    let { x, y } = p.at;
+    if (p.inPool) {
+      // A slow, worried wobble for overdue tasks.
+      x += Math.round(Math.sin(now / 900 + phase) * 1.4);
+    } else {
+      // Gentle bobbing in two frames.
+      y += Math.floor((now + phase * 1000) / 600) % 2;
+    }
+    if (p.task.seriesId !== null) drawRipples(ctx, x, y, now);
+    drawSprite(ctx, TASK_SPRITES[p.task.sprite], x, y);
+    if (p.flag) drawPennant(ctx, x, y, p.flag);
+  }
+
+  drawCompletions(ctx, data, now, river);
+}
+
+/** A stable number in [0, 2π) per task, so objects don't all move in step. */
+function phaseOf(id: string): number {
+  let h = 0;
+  for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0;
+  return ((h % 1000) / 1000) * Math.PI * 2;
+}
+
+function pixel(ctx: CanvasRenderingContext2D, x: number, y: number, color: string): void {
+  ctx.fillStyle = color;
+  ctx.fillRect(x, y, 1, 1);
+}
+
+/** Light streaks that drift downstream, in 4 frames. */
+function drawShimmer(ctx: CanvasRenderingContext2D, art: SceneArt, now: number): void {
+  const frame = Math.floor(now / 250) % 4;
+  ctx.fillStyle = PALETTE.waterLight;
+  for (const k of art.shimmer) {
+    const lane = Math.floor((art.field.across[k]! + RIVER_WIDTH / 2) / 4);
+    const along = Math.floor(art.field.along[k]!) + lane * 9 - frame * 6;
+    if (((along % 24) + 24) % 24 < 2) ctx.fillRect(k % SCREEN_WIDTH, Math.floor(k / SCREEN_WIDTH), 1, 1);
   }
 }
 
-function drawRiver(ctx: CanvasRenderingContext2D, river: River): void {
-  ctx.beginPath();
-  river.points.forEach((p, i) => (i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
-  ctx.strokeStyle = RIVER_COLOR;
-  ctx.lineWidth = RIVER_WIDTH;
-  ctx.lineCap = 'round';
-  ctx.lineJoin = 'round';
-  ctx.stroke();
+/** Top of the pool's surface at column x, where the falling water lands. */
+function poolTop(x: number): number {
+  const u = (x + 0.5 - POOL.cx) / POOL.rx;
+  return Math.round(POOL.cy - POOL.ry * Math.sqrt(Math.max(0, 1 - u * u)));
 }
 
-/** A short white bar across the river at its end, standing in for the waterfall. */
-function drawWaterfall(ctx: CanvasRenderingContext2D, river: River): void {
+/** The waterfall: falling stripes from the river's end down into the pool, with foam where it lands. */
+function drawWaterfall(ctx: CanvasRenderingContext2D, river: River, now: number): void {
+  const frame = Math.floor(now / 160) % 4;
   const end = riverPointAt(river, 1);
-  ctx.beginPath();
-  ctx.moveTo(end.x + end.nx * RIVER_WIDTH * 0.6, end.y + end.ny * RIVER_WIDTH * 0.6);
-  ctx.lineTo(end.x - end.nx * RIVER_WIDTH * 0.6, end.y - end.ny * RIVER_WIDTH * 0.6);
-  ctx.lineWidth = 2;
-  ctx.strokeStyle = WATERFALL_COLOR;
-  ctx.stroke();
+  const half = Math.round(RIVER_WIDTH / 2) - 3;
+  const top = Math.round(end.y);
+  for (let x = Math.round(end.x) - half; x <= Math.round(end.x) + half; x++) {
+    const bottom = poolTop(x);
+    for (let y = top; y < bottom; y++) {
+      const stripe = (((y - frame * 3 + ((x * 5) % 7)) % 6) + 6) % 6 < 2;
+      pixel(ctx, x, y, stripe ? PALETTE.waterLight : PALETTE.water);
+    }
+    for (let y = bottom - 1; y <= bottom + 1; y++) {
+      if ((x + y + frame) % 3 !== 0) pixel(ctx, x, y, PALETTE.foam);
+    }
+  }
 }
 
-function drawSquare(ctx: CanvasRenderingContext2D, x: number, y: number, color: string): void {
-  ctx.fillStyle = color;
-  ctx.fillRect(Math.round(x - SQUARE / 2), Math.round(y - SQUARE / 2), SQUARE, SQUARE);
+/** A daily task's ring of ripples, so habits are recognizable at a glance. */
+function drawRipples(ctx: CanvasRenderingContext2D, x: number, y: number, now: number): void {
+  const r = 8 + (Math.floor(now / 500) % 2);
+  for (let i = 0; i < 20; i++) {
+    const a = (i / 20) * Math.PI * 2;
+    pixel(ctx, Math.round(x + Math.cos(a) * r), Math.round(y + Math.sin(a) * r * 0.6), PALETTE.waterLight);
+  }
 }
 
-/** A tiny pennant on a pole at the object's top-right corner, in the group's color. */
+/** A tiny pennant on a pole at the object's top-right, in the group's color. */
 function drawPennant(ctx: CanvasRenderingContext2D, x: number, y: number, color: string): void {
-  const poleX = Math.round(x + SQUARE / 2) - 1;
-  const top = Math.round(y - SQUARE / 2) - 5;
-  ctx.fillStyle = POLE_COLOR;
-  ctx.fillRect(poleX, top, 1, 5);
+  const poleX = Math.round(x) + 4;
+  const top = Math.round(y) - 11;
+  ctx.fillStyle = PALETTE.ink;
+  ctx.fillRect(poleX, top, 1, 7);
   ctx.fillStyle = color;
-  ctx.fillRect(poleX + 1, top, 3, 2);
+  ctx.fillRect(poleX + 1, top, 4, 3);
+}
+
+/** Tasks completed in the last moment are lifted out of the water with a sparkle. */
+function drawCompletions(ctx: CanvasRenderingContext2D, data: AppData, now: number, river: River): void {
+  for (const task of data.tasks) {
+    if (task.status !== 'done' || task.closedAt === null) continue;
+    const elapsed = now - task.closedAt;
+    if (elapsed < 0 || elapsed >= COMPLETE_MS) continue;
+    const at = task.closedAt < task.dueAt ? taskPosition(task, task.closedAt, river) : { x: POOL.cx, y: POOL.cy };
+    const t = elapsed / COMPLETE_MS;
+    if (t < 0.55) drawSprite(ctx, TASK_SPRITES[task.sprite], at.x, at.y - Math.round(t * 18));
+    const r = 3 + t * 10;
+    for (let i = 0; i < 4; i++) {
+      const a = Math.PI / 4 + (i * Math.PI) / 2;
+      const sx = Math.round(at.x + Math.cos(a) * r);
+      const sy = Math.round(at.y - 4 + Math.sin(a) * r);
+      const color = i % 2 === 0 ? PALETTE.foam : PALETTE.duck;
+      pixel(ctx, sx, sy, color);
+      if (t < 0.7) {
+        pixel(ctx, sx - 1, sy, color);
+        pixel(ctx, sx + 1, sy, color);
+        pixel(ctx, sx, sy - 1, color);
+        pixel(ctx, sx, sy + 1, color);
+      }
+    }
+  }
 }

@@ -1,58 +1,87 @@
+/* Panels over the scene: small, square and pixel-styled, in the scene's palette and pixel font. */
+@import '@fontsource/pixelify-sans/400.css';
+@import '@fontsource/pixelify-sans/600.css';
+
 /* The hidden attribute must always hide, even on elements that set their own display. */
 [hidden] { display: none !important; }
 
-/* Panels over the canvas. Only the panels take the mouse; empty space passes it through to the river. */
-.ui-layer { position: fixed; inset: 0; pointer-events: none; font-family: system-ui, sans-serif; font-size: 14px; color: #1d2b3a; }
-.ui-layer button, .ui-layer input, .ui-layer select, .ui-layer label, .ui-layer .card,
-.ui-layer .modal-backdrop, .ui-layer .undo-note, .ui-layer .corner { pointer-events: auto; }
+:root {
+  --ink: #1e1a24;
+  --paper: #f4efe2;
+  --paper-shade: #e3d8bd;
+  --water: #3c7fb8;
+  --water-deep: #2f6a9e;
+  --muted: #5d5468;
+  --danger: #b3261e;
+  --shadow: 3px 3px 0 rgba(30, 26, 36, 0.55);
+}
 
-.tooltip, .card { position: fixed; background: #fff; border-radius: 6px; padding: 8px 10px; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35); max-width: 240px; }
+/* Empty space passes the mouse through to the river; only the panels take it. */
+.ui-layer { position: fixed; inset: 0; pointer-events: none; font-family: 'Pixelify Sans', monospace; font-size: 16px; color: var(--ink); }
+.ui-layer button, .ui-layer input, .ui-layer select, .ui-layer label, .ui-layer .card,
+.ui-layer .modal-backdrop, .ui-layer .undo-note, .ui-layer .corner, .ui-layer .panel { pointer-events: auto; }
+
+.tooltip, .card, .undo-note, .modal, .panel {
+  background: var(--paper);
+  border: 2px solid var(--ink);
+  border-radius: 0;
+  box-shadow: var(--shadow);
+}
+.tooltip, .card { position: fixed; padding: 6px 8px; max-width: 260px; }
 .tooltip { pointer-events: none; }
-.card-detail { color: #5b6b7b; font-size: 12px; margin-top: 2px; }
+.card strong { font-weight: 600; }
+.card-detail { color: var(--muted); font-size: 14px; margin-top: 2px; }
 .card-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 
-button { font: inherit; padding: 4px 10px; border: 1px solid #9fb3c8; border-radius: 4px; background: #f4f8fb; cursor: pointer; }
-button.primary { background: #2f6f9f; border-color: #2f6f9f; color: #fff; }
-button.danger { color: #b3261e; }
+button {
+  font: inherit;
+  color: var(--ink);
+  padding: 2px 10px;
+  border: 2px solid var(--ink);
+  border-radius: 0;
+  background: var(--paper-shade);
+  box-shadow: 2px 2px 0 rgba(30, 26, 36, 0.45);
+  cursor: pointer;
+}
+button:hover { background: #fff6dc; }
+button:active { transform: translate(1px, 1px); box-shadow: 1px 1px 0 rgba(30, 26, 36, 0.45); }
+button.primary { background: var(--water); color: #fff; }
+button.primary:hover { background: var(--water-deep); }
+button.danger { color: var(--danger); }
+button.small { padding: 0 6px; font-size: 14px; box-shadow: none; }
+button.strong { font-weight: 600; }
 button:disabled { opacity: 0.5; }
 
-.modal-backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.35); display: flex; align-items: center; justify-content: center; }
-.modal { background: #fff; border-radius: 8px; padding: 16px 18px; width: 300px; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 4px 18px rgba(0, 0, 0, 0.4); }
-.modal h2 { font-size: 16px; margin: 0; }
-.modal label { display: flex; flex-direction: column; gap: 3px; font-size: 13px; }
-.modal input, .modal select { font: inherit; padding: 5px 6px; border: 1px solid #9fb3c8; border-radius: 4px; }
-.modal fieldset { border: 1px solid #d5e0ea; border-radius: 4px; display: flex; flex-direction: column; gap: 4px; }
-.modal .check { flex-direction: row; align-items: center; gap: 6px; }
+input, select { font: inherit; color: var(--ink); background: #fffdf6; padding: 3px 6px; border: 2px solid var(--ink); border-radius: 0; }
+input[type=checkbox] { accent-color: var(--water); width: 16px; height: 16px; }
+input[type=range] { accent-color: var(--water); }
+
+/* Forms: a centred panel over a dimmed scene. */
+.modal-backdrop { position: fixed; inset: 0; background: rgba(30, 26, 36, 0.4); display: flex; align-items: center; justify-content: center; }
+.modal { padding: 14px 16px; width: 320px; display: flex; flex-direction: column; gap: 10px; }
+.modal h2, .panel h2 { font-size: 18px; font-weight: 600; margin: 0; }
+.modal label, .panel label { display: flex; flex-direction: column; gap: 3px; }
+.modal .check, .panel label.check { flex-direction: row; align-items: center; gap: 6px; }
 .form-section { display: flex; flex-direction: column; gap: 8px; }
 .modal-actions { display: flex; justify-content: flex-end; gap: 8px; }
-.modal .error { color: #b3261e; margin: 0; min-height: 0; }
-.modal .note { color: #5b6b7b; margin: 0; font-size: 12px; }
+.error { color: var(--danger); margin: 0; font-size: 14px; }
+.note { color: var(--muted); margin: 0; font-size: 14px; }
+.quick-picks { display: flex; gap: 4px; margin-top: -4px; }
+.quick-picks button { padding: 0 8px; font-size: 14px; box-shadow: none; }
 
 /* The undo note after completing a task, bottom-left for 5 seconds. */
-.undo-note { position: fixed; left: 10px; bottom: 10px; background: #fff; border-radius: 6px; padding: 6px 8px; display: flex; gap: 10px; align-items: center; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35); }
+.undo-note { position: fixed; left: 10px; bottom: 10px; padding: 6px 8px; display: flex; gap: 10px; align-items: center; }
 
-/* Corner buttons: new task (and, from milestone 4, filter). */
+/* Corner buttons: new task and filter. The funnel shows a dot while a filter is active. */
 .corner { position: fixed; right: 10px; top: 10px; display: flex; gap: 6px; }
-.corner-button { position: relative; width: 32px; height: 32px; padding: 0; font-size: 18px; line-height: 1; }
-
-.quick-picks { display: flex; gap: 4px; margin-top: -4px; }
-.quick-picks button { padding: 2px 8px; font-size: 12px; }
-
-/* The funnel shows a dot while a filter is active. */
-.active-dot { position: absolute; right: 3px; top: 3px; width: 7px; height: 7px; border-radius: 50%; background: #e4572e; }
+.corner-button { position: relative; width: 34px; height: 34px; padding: 0; font-size: 22px; line-height: 1; display: flex; align-items: center; justify-content: center; }
+.active-dot { position: absolute; right: 2px; top: 2px; width: 8px; height: 8px; background: #e4572e; border: 1px solid var(--ink); }
 
 /* The filter panel sits under the corner buttons and leaves the river visible, since changes apply live. */
-.panel { position: fixed; right: 10px; top: 50px; background: #fff; border-radius: 8px; padding: 12px 14px; width: 260px;
-  display: flex; flex-direction: column; gap: 10px; box-shadow: 0 4px 18px rgba(0, 0, 0, 0.4); pointer-events: auto; }
-.panel h2 { font-size: 16px; margin: 0; }
-.panel label { display: flex; flex-direction: column; gap: 3px; font-size: 13px; }
+.panel { position: fixed; right: 10px; top: 54px; padding: 10px 12px; width: 280px; display: flex; flex-direction: column; gap: 10px; }
 .panel label.inline { flex-direction: row; align-items: center; gap: 6px; }
-.panel label.check { flex-direction: row; align-items: center; gap: 6px; flex: 1; }
-.panel input[type=text], .panel input[type=number] { font: inherit; padding: 4px 6px; border: 1px solid #9fb3c8; border-radius: 4px; }
-.panel .days-box { width: 64px; }
-.panel fieldset { border: 1px solid #d5e0ea; border-radius: 4px; display: flex; flex-direction: column; gap: 4px; }
-.panel .error { color: #b3261e; font-size: 12px; }
+.panel label.check { flex: 1; }
+.panel .days-box { width: 70px; }
+.panel fieldset { border: 2px solid var(--paper-shade); display: flex; flex-direction: column; gap: 4px; margin: 0; }
 .group-row { display: flex; align-items: center; gap: 4px; }
 .group-row input[type=text] { flex: 1; min-width: 0; }
-button.small { padding: 1px 6px; font-size: 12px; }
-button.strong { font-weight: bold; }

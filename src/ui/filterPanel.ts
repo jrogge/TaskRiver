@@ -84,7 +84,7 @@ export class FilterPanel {
         el('label', { className: 'check' }, [ungrouped, 'Ungrouped']),
       ]),
       el('label', { className: 'inline' }, ['Due within', dueWithin, 'days']),
-      el('label', {}, [el('span', {}, ['At least ', sliderLabel, ' down river']), slider]),
+      el('label', {}, [el('span', {}, ['Down river: ', sliderLabel]), slider]),
       el('div', { className: 'modal-actions' }, [
         el('button', {
           type: 'button',
@@ -178,5 +178,5 @@ export class FilterPanel {
 }
 
 function percentLabel(p: number): string {
-  return p === 0 ? 'any %' : `${p}%`;
+  return p === 0 ? 'any' : `at least ${p}%`;
 }
